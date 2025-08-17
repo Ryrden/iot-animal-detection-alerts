@@ -4,7 +4,7 @@ import mqtt from 'mqtt';
 const app = express();
 
 // Configurações do MQTT
-const mqttBroker = 'mqtt://andromeda.lasdpc.icmc.usp.br:1883';
+const mqttBroker = 'mqtt://andromeda.lasdpc.icmc.usp.br:5273';
 const mqttTopic = 'test';
 
 const mqttClient = mqtt.connect(mqttBroker);
@@ -21,6 +21,9 @@ app.use((req, res, next) => {
   console.log('Requisição:', req.method, req.originalUrl);
   next();
 });
+
+// JSON parser
+app.use(express.json());
 
 // Middleware de CORS
 app.use(function(req, res, next) {
