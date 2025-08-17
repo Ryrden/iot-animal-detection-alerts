@@ -5,7 +5,7 @@ services:
     image: eclipse-mosquitto
     container_name: icmc-animais-mqtt-broker
     ports:
-      - "1883:1883"
+      - "5273:5273"
     volumes:
       - ./mosquitto/config:/mosquitto/config
       - ./mosquitto/data:/mosquitto/data
