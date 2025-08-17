@@ -9,8 +9,18 @@ const mqttTopic = 'test';
 
 const mqttClient = mqtt.connect(mqttBroker);
 
+
+// Se inscrever no tópico "mqttTopic"
 mqttClient.on('connect', () => {
   console.log('Conectado ao broker MQTT!');
+
+  mqttClient.subscribe(mqttTopic, (err) => {
+    if (!err) {
+      console.log(`Inscrito no tópico: ${mqttTopic}`);
+    } else {
+      console.error("Erro ao se inscrever:", err);
+    }
+  });
 });
 
 mqttClient.on('error', (error) => {
@@ -35,8 +45,10 @@ app.use(function(req, res, next) {
 
 const fake_db = []
 
+// Coloca a mensagem recebida em um DB 
 mqttClient.on("message", (topic, message) => {
   console.log(`Mensagem recebida no tópico ${topic}: ${message.toString()}`);
+    
   fake_db.push({
     topic: topic,
     message: message.toString(),
