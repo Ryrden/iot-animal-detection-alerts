@@ -3,7 +3,7 @@ version: '3'
 services:
   mqtt-broker:
     image: eclipse-mosquitto
-    container_name: mqtt-broker
+    container_name: icmc-animais-mqtt-broker
     ports:
       - "1883:1883"
     volumes:
@@ -11,3 +11,15 @@ services:
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
   
+  backend:
+    container_name: icmc-animais-backend
+    image: icmc-animais-backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    restart: on-failure
+    depends_on:
+      - mqtt-broker
+

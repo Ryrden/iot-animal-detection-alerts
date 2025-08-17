@@ -30,37 +30,43 @@ app.use(function(req, res, next) {
   next();
 });
 
-// Mapeamento do post /robot/move que enviará a ação a ser realizada pelo robô para o tópico MQTT
-app.post('/robot/move', async (req, res) => {
-  const directions = ["forward", "backward", "right", "left"];
-  const direction = req.query.direction;
+const fake_db = []
 
-  if (direction != null && directions.includes(direction)) {
-    try {
-      // Produzir mensagem para o tópico MQTT
-      mqttClient.publish(mqttTopic, direction, (error) => {
-        if (error) {
-          throw error;
-        }
-        // Se a mensagem for enviada com sucesso, retornar status 200
-        res.status(200).json({
-          msg: `Moving ${direction}.`
-        });
-      });
-    } catch (error) {
-      // Se ocorrer um erro ao enviar a mensagem para o MQTT, retornar status 500
-      console.error('Error sending message to MQTT:', error);
-      res.status(500).json({
-        error: 'Error sending message to MQTT, check logs.'
-      });
+mqttClient.on("message", (topic, message) => {
+  console.log(`Mensagem recebida no tópico ${topic}: ${message.toString()}`);
+  fake_db.push({
+    topic: topic,
+    message: message.toString(),
+    timestamp: new Date().toISOString()
+  });
+})
+
+  // "camera_id": "cam01",
+  // "ts_ms": 1755425678123,
+  // "species": "capivara",
+  // "confidence": 0.87,
+app.post('/messages', (req, res) => {
+  const { camera_id, ts_ms, specie, confidence } = req.body;
+
+  mqttClient.publish(mqttTopic, JSON.stringify({
+    camera_id,
+    ts_ms,
+    specie,
+    confidence
+  }));
+  res.status(200).json({ message: 'Mensagem publicada com sucesso!' });
+})
+
+// Mapeamento do GET /messages
+app.get('/messages', async (req, res) => {
+    if (fake_db.length === 0) {
+      return res.status(404).json({ error: "Nenhuma mensagem encontrada" });
     }
-  } else {
-    res.status(400).json({
-      error: 'Invalid direction. The direction must be in ["forward", "backward", "left", "right"].'
-    });
-  }
+  
+    const lastMessage = fake_db[fake_db.length - 1];
+    return res.json(lastMessage);
 });
 
-app.listen(6058, () => {
-  console.log('Servidor rodando na porta 6058');
+app.listen(5173, () => {
+  console.log('Servidor rodando na porta 5173');
 });
