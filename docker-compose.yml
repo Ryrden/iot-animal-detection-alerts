@@ -35,16 +35,17 @@ services:
       - "5432:5432"
     volumes:
       - timescaledb-data:/var/lib/postgresql/data
-  
+      - ./database:/docker-entrypoint-initdb.d  
+
   grafana:
     image: grafana/grafana-enterprise
     container_name: grafana
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "5373:3000"
     volumes:
       - grafana-data:/var/lib/grafana
 
-volumes:
-  timescaledb-data:
-  grafana-data: {}
+  volumes:
+    timescaledb-data:
+    grafana-data: {}

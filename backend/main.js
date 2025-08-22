@@ -48,7 +48,7 @@ const fake_db = []
 // Coloca a mensagem recebida em um DB 
 mqttClient.on("message", (topic, message) => {
   console.log(`Mensagem recebida no tópico ${topic}: ${message.toString()}`);
-    
+
   fake_db.push({
     topic: topic,
     message: message.toString(),
