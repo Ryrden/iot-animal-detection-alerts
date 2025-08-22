@@ -34,7 +34,6 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - timescaledb-data:/var/lib/postgresql/data
       - ./database:/docker-entrypoint-initdb.d  
 
   grafana:
@@ -43,9 +42,3 @@ services:
     restart: unless-stopped
     ports:
       - "5373:3000"
-    volumes:
-      - grafana-data:/var/lib/grafana
-
-  volumes:
-    timescaledb-data:
-    grafana-data: {}

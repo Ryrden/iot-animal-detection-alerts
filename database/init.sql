@@ -3,11 +3,6 @@ CREATE TABLE conditions (
   location    TEXT              NOT NULL,
   temperature DOUBLE PRECISION  NULL,
   humidity    DOUBLE PRECISION  NULL
-)
-WITH (
-  timescaledb.hypertable,
-  timescaledb.partition_column='time',
-  timescaledb.segmentby='location'
 );
 
 INSERT INTO conditions (time, location, temperature, humidity) VALUES
