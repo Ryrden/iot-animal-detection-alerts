@@ -1,5 +1,4 @@
-# Build stage
-FROM oven/bun:1 AS builder
+FROM oven/bun:1-slim
 
 WORKDIR /app
 
@@ -8,13 +7,6 @@ RUN bun install
 
 COPY . .
 RUN bun run build
-
-# Run stage
-FROM oven/bun:1-slim
-
-WORKDIR /app
-
-COPY --from=builder /app/dist ./dist
 
 EXPOSE 8080
 
