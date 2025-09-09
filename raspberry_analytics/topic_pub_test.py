@@ -57,11 +57,14 @@ def main():
 
             # Run YOLO inference
             results = model(frame)
-            annotated = results[0].plot()
-
-            # Send annotated frame to MQTT
-            send_to_mqtt(annotated, broker=args.mqtt_broker, topic=args.mqtt_topic, mqtt_port=args.mqtt_port)
-
+            # Check if any objects were detected
+            if results[0].boxes.shape[0] > 0:
+                annotated = results[0].plot()
+                # Send annotated frame to MQTT
+                send_to_mqtt(annotated, broker=args.mqtt_broker, topic=args.mqtt_topic, mqtt_port=args.mqtt_port)
+            else:
+                print("ℹ️ No detections, skipping MQTT publish")
+            
             # Optional: display frame locally
             if args.display:
                 display_frame = cv2.resize(annotated, (width, height))
