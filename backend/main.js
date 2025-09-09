@@ -82,6 +82,6 @@ app.get('/messages', async (req, res) => {
     return res.json(lastMessage);
 });
 
-app.listen(5173, () => {
-  console.log('Servidor rodando na porta 5173');
+app.listen(3333, () => {
+  console.log('Servidor rodando na porta 3333');
 });
