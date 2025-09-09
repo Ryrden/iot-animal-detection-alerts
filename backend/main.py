@@ -26,7 +26,6 @@ app.add_middleware(
 # Load environment variables
 load_dotenv()
 
-MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "localhost:9000")
 MINIO_ACCESS_KEY = os.getenv("MINIO_ROOT_USER", "")
 MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", "")
 MQTT_BROKER = os.getenv("MQTT_BROKER", "andromeda.lasdpc.icmc.usp.br")
