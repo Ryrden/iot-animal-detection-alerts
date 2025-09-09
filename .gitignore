@@ -3,3 +3,6 @@ node_modules
 .vscode
 .env
 venv/
+# MinIO internals
+minio/data/.minio.sys/
+minio/data/*

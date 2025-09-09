@@ -37,6 +37,12 @@ services:
     depends_on:
       - mqtt-broker
       - timescaledb
+      - minio
+    environment:
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+      - MINIO_BUCKET=detections
 
   mqtt-broker:
     image: eclipse-mosquitto
@@ -61,3 +67,16 @@ services:
     volumes:
       - ./database:/docker-entrypoint-initdb.d  
 
+  minio:
+    image: minio/minio
+    container_name: minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - ./minio/data:/data
+    expose:
+      - "9000"
+      - "9001"
+    restart: unless-stopped
