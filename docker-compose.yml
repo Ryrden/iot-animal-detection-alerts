@@ -32,7 +32,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     ports:
-      - "3333:3333"
+      - "8000:8000"
     restart: on-failure
     depends_on:
       - mqtt-broker
