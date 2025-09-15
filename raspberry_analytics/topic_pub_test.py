@@ -7,6 +7,7 @@ import paho.mqtt.publish as publish
 from minio import Minio
 from datetime import datetime
 import uuid
+import io
 
 def parse_args():
     parser = argparse.ArgumentParser()
@@ -75,11 +76,14 @@ def main():
 
                 # Save image to MinIO
                 _, buffer = cv2.imencode(".jpg", annotated)
+                image_bytes = buffer.tobytes()
+                data_stream = io.BytesIO(image_bytes)
+
                 minio_client.put_object(
                     args.bucket,
                     file_name,
-                    data=buffer.tobytes(),
-                    length=len(buffer.tobytes()),
+                    data=data_stream,
+                    length=len(image_bytes),
                     content_type="image/jpeg",
                 )
                 print(f"📤 Uploaded {file_name} to MinIO bucket '{args.bucket}'")
