@@ -1,12 +1,5 @@
-import { api } from './api';
-import { Detection } from '../data/mockData';
-
-export interface DetectionListResponse {
-  items: Detection[];
-  total: number;
-  page: number;
-  totalPages: number;
-}
+import { api } from "./api";
+import { Detection, DetectionListResponse } from "./types";
 
 export const detectionService = {
   async getDetections(params?: {
@@ -16,8 +9,8 @@ export const detectionService = {
     to?: string;
     species?: string;
   }): Promise<DetectionListResponse> {
-    const response = await api.get('/detections', {
-      params
+    const response = await api.get("/detections", {
+      params,
     });
     return response.data;
   },

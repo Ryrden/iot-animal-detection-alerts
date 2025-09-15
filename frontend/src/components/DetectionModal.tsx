@@ -1,20 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, Camera, Thermometer, Cloud, MapPin } from "lucide-react";
-
-interface Detection {
-  id: string;
-  species: string;
-  timestamp: string;
-  image: string;
-  camera: string;
-  weather: {
-    temperature: number;
-    condition: string;
-  };
-  location: string;
-  confidence: number;
-}
+import { Detection } from "@/services/types";
 
 interface DetectionModalProps {
   detection: Detection | null;
