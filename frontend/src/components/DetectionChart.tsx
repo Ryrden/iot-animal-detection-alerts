@@ -1,9 +1,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell } from "recharts";
+import { DetectionChartSkeleton } from "@/components/skeletons";
+import { ErrorState } from "@/components/ErrorState";
 
 interface DetectionChartProps {
   type: "species" | "timeline";
   data: any[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 const SPECIES_COLORS = [
@@ -15,7 +20,51 @@ const SPECIES_COLORS = [
   "hsl(var(--primary))"
 ];
 
-export function DetectionChart({ type, data }: DetectionChartProps) {
+export function DetectionChart({ type, data, loading = false, error = null, onRetry }: DetectionChartProps) {
+  if (loading) {
+    return <DetectionChartSkeleton type={type} />;
+  }
+
+  if (error) {
+    return (
+      <Card className={type === "species" ? "col-span-1" : "col-span-2"}>
+        <CardHeader>
+          <CardTitle>
+            {type === "species" ? "Detecções por Espécie" : "Detecções por Horário"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ErrorState
+            title="Erro ao Carregar Gráfico"
+            message={error}
+            onRetry={onRetry}
+            type="general"
+            className="border-0 bg-transparent"
+          />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data || data.length === 0) {
+    return (
+      <Card className={type === "species" ? "col-span-1" : "col-span-2"}>
+        <CardHeader>
+          <CardTitle>
+            {type === "species" ? "Detecções por Espécie" : "Detecções por Horário"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ErrorState
+            title="Sem Dados Disponíveis"
+            message="Não há dados suficientes para exibir este gráfico."
+            type="not-found"
+            className="border-0 bg-transparent"
+          />
+        </CardContent>
+      </Card>
+    );
+  }
   if (type === "species") {
     return (
       <Card className="col-span-1">

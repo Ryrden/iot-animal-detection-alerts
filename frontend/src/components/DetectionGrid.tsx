@@ -1,17 +1,50 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { ErrorState } from "@/components/ErrorState";
+import { DetectionGridSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Detection } from "@/services/types";
+import { Calendar, Clock } from "lucide-react";
 
 interface DetectionGridProps {
   detections: Detection[];
   onDetectionClick: (detection: Detection) => void;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function DetectionGrid({
   detections,
   onDetectionClick,
+  loading = false,
+  error = null,
+  onRetry,
 }: DetectionGridProps) {
+  if (loading) {
+    return <DetectionGridSkeleton count={4} />;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        title="Erro ao Carregar Detecções"
+        message={error}
+        onRetry={onRetry}
+        type="general"
+      />
+    );
+  }
+
+  if (!detections.length) {
+    return (
+      <ErrorState
+        title="Nenhuma Detecção Encontrada"
+        message="Não há detecções disponíveis para os filtros selecionados."
+        type="not-found"
+      />
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       {detections.map((detection) => {

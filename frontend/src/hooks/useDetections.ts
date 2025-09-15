@@ -19,8 +19,10 @@ interface UseDetectionsReturn {
   detections: DetectionListResponse | null;
   currentDetection: Detection | null;
   loading: boolean;
+  error: string | null;
   fetchDetections: (params?: FetchParams) => Promise<void>;
   fetchDetectionById: (id: string) => Promise<void>;
+  retry: () => void;
 }
 
 export function useDetections(): UseDetectionsReturn {
@@ -31,11 +33,13 @@ export function useDetections(): UseDetectionsReturn {
     null
   );
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleError = useCallback((operation: string) => {
+  const handleError = useCallback((operation: string, errorMessage?: string) => {
+    const message = errorMessage || "Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.";
+    setError(message);
     toast.error(operation, {
-      description:
-        "Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.",
+      description: message,
     });
   }, []);
 
@@ -43,15 +47,18 @@ export function useDetections(): UseDetectionsReturn {
     async (params?: FetchParams) => {
       try {
         setLoading(true);
+        setError(null);
 
         if (USE_MOCK) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
           setDetections(mockDetectionResponse);
           return;
         }
 
         const data = await detectionService.getDetections(params);
         setDetections(data);
-      } catch {
+      } catch (err) {
+        console.error("Error fetching detections:", err);
         handleError("Erro ao carregar a lista de detecções");
       } finally {
         setLoading(false);
@@ -64,17 +71,20 @@ export function useDetections(): UseDetectionsReturn {
     async (id: string) => {
       try {
         setLoading(true);
+        setError(null);
 
         if (USE_MOCK) {
           const detection = mockDetections.find((d) => d.id === id);
           if (!detection) throw new Error("NotFound");
+          await new Promise(resolve => setTimeout(resolve, 1500));
           setCurrentDetection(detection);
           return;
         }
 
         const data = await detectionService.getDetectionById(id);
         setCurrentDetection(data);
-      } catch {
+      } catch (err) {
+        console.error("Error fetching detection by id:", err);
         handleError("Erro ao carregar a detecção");
       } finally {
         setLoading(false);
@@ -82,6 +92,15 @@ export function useDetections(): UseDetectionsReturn {
     },
     [handleError]
   );
+
+  const retry = useCallback(() => {
+    setError(null);
+    fetchDetections({
+      page: 1,
+      limit: 10,
+      species: "all",
+    });
+  }, [fetchDetections]);
 
   useEffect(() => {
     fetchDetections({
@@ -95,7 +114,9 @@ export function useDetections(): UseDetectionsReturn {
     detections,
     currentDetection,
     loading,
+    error,
     fetchDetections,
     fetchDetectionById,
+    retry,
   };
 }

@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LucideIcon } from "lucide-react";
 
 interface StatCardProps {
@@ -7,9 +8,10 @@ interface StatCardProps {
   icon: LucideIcon;
   trend?: string;
   variant?: "forest" | "nature" | "earth" | "water";
+  loading?: boolean;
 }
 
-export function StatCard({ title, value, icon: Icon, trend, variant = "forest" }: StatCardProps) {
+export function StatCard({ title, value, icon: Icon, trend, variant = "forest", loading = false }: StatCardProps) {
   const variants = {
     forest: "bg-forest-light border-forest/20 shadow-nature",
     nature: "bg-nature-light border-nature/20",
@@ -23,6 +25,23 @@ export function StatCard({ title, value, icon: Icon, trend, variant = "forest" }
     earth: "text-earth",
     water: "text-water"
   };
+
+  if (loading) {
+    return (
+      <Card className={`transition-all duration-300 ${variants[variant]}`}>
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between">
+            <div className="space-y-2 flex-1">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+            <Skeleton className="h-8 w-8 rounded-md" />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className={`transition-all duration-300 hover:scale-105 ${variants[variant]}`}>

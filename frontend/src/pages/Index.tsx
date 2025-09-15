@@ -3,6 +3,7 @@ import { DetectionChart } from "@/components/DetectionChart";
 import { DetectionGrid } from "@/components/DetectionGrid";
 import { DetectionModal } from "@/components/DetectionModal";
 import { StatCard } from "@/components/StatCard";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ import { useDetections } from "@/hooks/useDetections";
 import { useMetrics } from "@/hooks/useMetrics";
 import { Detection } from "@/services/types";
 import { Camera, Clock, Eye, TrendingUp } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const Index = () => {
   const [selectedDetection, setSelectedDetection] = useState<Detection | null>(
@@ -32,6 +33,8 @@ const Index = () => {
   const {
     detections,
     loading: detectionsLoading,
+    error: detectionsError,
+    retry: retryDetections,
   } = useDetections();
 
   const {
@@ -39,6 +42,8 @@ const Index = () => {
     speciesMetrics,
     hourlyMetrics,
     loading: metricsLoading,
+    error: metricsError,
+    retry: retryMetrics,
   } = useMetrics();
 
   const handleDetectionClick = (detection: Detection) => {
@@ -47,7 +52,8 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <ErrorBoundary onReset={() => window.location.reload()}>
+      <div className="min-h-screen bg-background">
       {/* Hero Section */}
       <div className="relative h-64 bg-gradient-to-r from-forest to-nature">
         <img
@@ -72,55 +78,54 @@ const Index = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
             title="Total de Detecções"
-            value={summary.totalDetections}
+            value={summary?.totalDetections || 0}
             icon={Camera}
             trend={`+12% esta semana`}
             variant="forest"
-            // TODO: (Nice-to-have) Permitir que os componentes tenham um estado de loading
-            //loading={metricsLoading}
+            loading={metricsLoading}
           />
           <StatCard
             title="Total de Espécies Identificadas"
-            value={summary.uniqueIdentifiedSpecies}
+            value={summary?.uniqueIdentifiedSpecies || 0}
             icon={Eye}
             trend={"0 novas esta semana"}
             variant="nature"
-            //loading={metricsLoading}
+            loading={metricsLoading}
           />
           <StatCard
             title="Detecções Hoje"
-            value={summary.todayTotalDetections}
+            value={summary?.todayTotalDetections || 0}
             icon={Clock}
             trend="Nas Últimas 24h"
             variant="water"
-            //loading={detectionsLoading}
+            loading={metricsLoading}
           />
           <StatCard
             title="Taxa de Sucesso"
-            value={`${summary.averageConfidence * 100}%`}
+            value={`${(summary?.averageConfidence || 0) * 100}%`}
             icon={TrendingUp}
             trend="De Confiança média"
             variant="earth"
-            //loading={metricsLoading}
+            loading={metricsLoading}
           />
         </div>
 
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {speciesMetrics && (
-            <DetectionChart
-              type="species"
-              data={speciesMetrics}
-              //loading={metricsLoading}
-            />
-          )}
-          {hourlyMetrics && (
-            <DetectionChart
-              type="timeline"
-              data={hourlyMetrics}
-              //loading={metricsLoading}
-            />
-          )}
+          <DetectionChart
+            type="species"
+            data={speciesMetrics || []}
+            loading={metricsLoading}
+            error={metricsError}
+            onRetry={retryMetrics}
+          />
+          <DetectionChart
+            type="timeline"
+            data={hourlyMetrics || []}
+            loading={metricsLoading}
+            error={metricsError}
+            onRetry={retryMetrics}
+          />
         </div>
 
         {/* Filters and Search */}
@@ -158,7 +163,9 @@ const Index = () => {
             <DetectionGrid
               detections={detections?.items ?? []}
               onDetectionClick={handleDetectionClick}
-              // loading={detectionsLoading}
+              loading={detectionsLoading}
+              error={detectionsError}
+              onRetry={retryDetections}
             />
           </CardContent>
         </Card>
@@ -169,7 +176,8 @@ const Index = () => {
         open={modalOpen}
         onOpenChange={setModalOpen}
       />
-    </div>
+      </div>
+    </ErrorBoundary>
   );
 };
 
