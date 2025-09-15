@@ -47,7 +47,7 @@ export const mockDetections: Detection[] = [
     timestamp: "2024-01-18T19:20:00Z",
     image: anteaterImage,
     camera: "CAM-004",
-    weather: { temperature: 26, condition: "Céu limpo" },
+    // weather: { temperature: 26, condition: "Céu limpo" },
     location: "Campo Aberto",
     confidence: 0.87,
   },
