@@ -47,6 +47,7 @@ BUCKET_NAME = "detections"
 
 # Ensure bucket exists
 if not minio_client.bucket_exists(BUCKET_NAME):
+    print("detections didn't exist, creating")
     minio_client.make_bucket(BUCKET_NAME)
 
 # =======================
