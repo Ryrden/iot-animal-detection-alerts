@@ -6,4 +6,4 @@ venv/
 # MinIO internals
 minio/data/.minio.sys/
 minio/data/*
-/backend/.idea/
+backend/.idea/*
