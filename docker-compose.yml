@@ -65,7 +65,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ./database:/docker-entrypoint-initdb.d  
+      - ./database:/docker-entrypoint-initdb.d
 
   minio:
     image: minio/minio

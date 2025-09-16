@@ -1,88 +1,35 @@
-CREATE TABLE conditions (
-  time        TIMESTAMPTZ       NOT NULL,
-  location    TEXT              NOT NULL,
-  temperature DOUBLE PRECISION  NULL,
-  humidity    DOUBLE PRECISION  NULL
+CREATE TABLE camera (
+    id   UUID PRIMARY KEY,
+    ip   TEXT NOT NULL,
+    code TEXT NOT NULL
 );
 
-INSERT INTO conditions (time, location, temperature, humidity) VALUES
-('2025-08-19 10:00:00-03', 'São Paulo', 21.5, 70.0),
-('2025-08-19 10:05:00-03', 'Rio de Janeiro', 28.1, 86.5),
-('2025-08-19 10:10:00-03', 'Curitiba', 14.5, 80.0),
-('2025-08-19 10:15:00-03', 'Belo Horizonte', 19.5, 74.0),
-('2025-08-19 10:20:00-03', 'Salvador', 26.8, 90.0),
-('2025-08-19 10:25:00-03', 'Brasília', 22.5, 62.5),
-('2025-08-19 10:30:00-03', 'Porto Alegre', 17.5, 76.0),
-('2025-08-19 10:35:00-03', 'Manaus', 30.5, 93.0),
-('2025-08-19 10:40:00-03', 'Recife', 25.8, 91.0),
-('2025-08-19 10:45:00-03', 'Florianópolis', 20.5, 79.0),
-('2025-08-19 10:50:00-03', 'São Paulo', 21.8, 69.5),
-('2025-08-19 10:55:00-03', 'Vitória', 23.8, 76.0),
-('2025-08-19 11:00:00-03', 'Fortaleza', 28.5, 89.0),
-('2025-08-19 11:05:00-03', 'Belo Horizonte', 19.8, 73.5),
-('2025-08-19 11:10:00-03', 'Campinas', 22.5, 70.0),
-('2025-08-19 11:15:00-03', 'Belém', 29.5, 92.0),
-('2025-08-19 11:20:00-03', 'São Paulo', 22.0, 69.0),
-('2025-08-19 11:25:00-03', 'Goiânia', 24.0, 63.0),
-('2025-08-19 11:30:00-03', 'Curitiba', 15.0, 79.5),
-('2025-08-19 11:35:00-03', 'Rio de Janeiro', 28.5, 86.0),
-('2025-08-20 10:00:00-03', 'Salvador', 27.5, 88.9),
-('2025-08-20 10:05:00-03', 'Porto Alegre', 18.2, 75.6),
-('2025-08-20 10:10:00-03', 'Curitiba', 15.4, 78.9),
-('2025-08-20 10:15:00-03', 'Belo Horizonte', 20.1, 72.3),
-('2025-08-20 10:20:00-03', 'São Paulo', 22.8, 67.5),
-('2025-08-20 10:25:00-03', 'Manaus', 31.0, 92.0),
-('2025-08-20 10:30:00-03', 'Rio de Janeiro', 28.9, 85.2),
-('2025-08-20 10:35:00-03', 'Recife', 26.5, 90.5),
-('2025-08-20 10:40:00-03', 'Brasília', 23.7, 60.1),
-('2025-08-20 10:45:00-03', 'Florianópolis', 21.0, 78.0),
-('2025-08-20 10:50:00-03', 'Vitória', 24.5, 75.5),
-('2025-08-20 10:55:00-03', 'Natal', 28.0, 85.0),
-('2025-08-20 11:00:00-03', 'Fortaleza', 29.5, 88.0),
-('2025-08-20 11:05:00-03', 'João Pessoa', 28.8, 89.0),
-('2025-08-20 11:10:00-03', 'Campinas', 23.0, 69.0),
-('2025-08-20 11:15:00-03', 'Belém', 30.5, 91.5),
-('2025-08-20 11:20:00-03', 'Cuiabá', 32.0, 55.0),
-('2025-08-20 11:25:00-03', 'Goiânia', 25.0, 62.0),
-('2025-08-20 11:30:00-03', 'Teresina', 33.0, 80.0),
-('2025-08-20 11:35:00-03', 'Campo Grande', 27.0, 65.0),
-('2025-08-20 12:00:00-03', 'São Paulo', 24.2, 65.5),
-('2025-08-20 12:05:00-03', 'Rio de Janeiro', 30.3, 82.5),
-('2025-08-20 12:10:00-03', 'Curitiba', 16.5, 76.8),
-('2025-08-20 12:15:00-03', 'Belo Horizonte', 21.3, 70.5),
-('2025-08-20 12:20:00-03', 'Salvador', 28.5, 87.5),
-('2025-08-20 12:25:00-03', 'Brasília', 24.8, 58.0),
-('2025-08-20 12:30:00-03', 'Porto Alegre', 19.4, 73.9),
-('2025-08-20 12:35:00-03', 'Manaus', 31.9, 90.5),
-('2025-08-20 12:40:00-03', 'Recife', 27.5, 89.2),
-('2025-08-20 12:45:00-03', 'Florianópolis', 21.5, 77.5),
-('2025-08-20 12:50:00-03', 'São Paulo', 24.5, 65.0),
-('2025-08-20 12:55:00-03', 'Vitória', 24.8, 75.0),
-('2025-08-20 13:00:00-03', 'Fortaleza', 29.8, 87.5),
-('2025-08-20 13:05:00-03', 'Belo Horizonte', 21.5, 70.0),
-('2025-08-20 13:10:00-03', 'Campinas', 23.3, 68.5),
-('2025-08-20 13:15:00-03', 'Belém', 30.8, 91.0),
-('2025-08-20 13:20:00-03', 'São Paulo', 24.8, 64.5),
-('2025-08-20 13:25:00-03', 'Goiânia', 25.3, 61.5),
-('2025-08-20 13:30:00-03', 'Curitiba', 16.8, 76.5),
-('2025-08-20 13:35:00-03', 'Rio de Janeiro', 30.5, 82.0),
-('2025-08-20 14:00:00-03', 'São Paulo', 25.1, 64.0),
-('2025-08-20 14:05:00-03', 'Rio de Janeiro', 30.8, 81.5),
-('2025-08-20 14:10:00-03', 'Curitiba', 17.0, 76.0),
-('2025-08-20 14:15:00-03', 'Belo Horizonte', 21.8, 69.5),
-('2025-08-20 14:20:00-03', 'Salvador', 28.8, 87.0),
-('2025-08-20 14:25:00-03', 'Brasília', 25.0, 57.5),
-('2025-08-20 14:30:00-03', 'Porto Alegre', 19.7, 73.5),
-('2025-08-20 14:35:00-03', 'Manaus', 32.2, 90.0),
-('2025-08-20 14:40:00-03', 'Recife', 27.8, 88.9),
-('2025-08-20 14:45:00-03', 'Florianópolis', 21.8, 77.0),
-('2025-08-20 14:50:00-03', 'São Paulo', 25.3, 63.5),
-('2025-08-20 14:55:00-03', 'Vitória', 25.0, 74.5),
-('2025-08-20 15:00:00-03', 'Fortaleza', 30.1, 87.0),
-('2025-08-20 15:05:00-03', 'Belo Horizonte', 22.0, 69.0),
-('2025-08-20 15:10:00-03', 'Campinas', 23.5, 68.0),
-('2025-08-20 15:15:00-03', 'Belém', 31.1, 90.5),
-('2025-08-20 15:20:00-03', 'São Paulo', 25.6, 63.0),
-('2025-08-20 15:25:00-03', 'Goiânia', 25.5, 61.0),
-('2025-08-20 15:30:00-03', 'Curitiba', 17.2, 75.5),
-('2025-08-20 15:35:00-03', 'Rio de Janeiro', 31.0, 81.0);
+CREATE TABLE image (
+    id                  UUID PRIMARY KEY,
+    image_url_raw       TEXT NOT NULL,
+    image_url_processed TEXT,
+    description         TEXT
+);
+
+CREATE TABLE capture (
+    id          UUID PRIMARY KEY,
+    camera_id   UUID REFERENCES camera(id) ON DELETE SET NULL,
+    image_id    UUID NOT NULL REFERENCES image(id) ON DELETE CASCADE,
+    captured_at TIMESTAMPTZ NOT NULL,
+    weather     TEXT,
+    location    TEXT
+);
+
+CREATE TABLE species (
+    label TEXT PRIMARY KEY,
+    name  TEXT NOT NULL
+);
+
+CREATE TABLE detection (
+    id            UUID PRIMARY KEY,
+    species_label TEXT REFERENCES species(label) ON DELETE SET NULL,
+    capture_id    UUID NOT NULL REFERENCES capture(id) ON DELETE CASCADE,
+    image_id      UUID REFERENCES image(id) ON DELETE SET NULL,
+    confidence    FLOAT8 NOT NULL,
+    bbox          BOX
+);
