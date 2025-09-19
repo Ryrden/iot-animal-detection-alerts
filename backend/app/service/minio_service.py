@@ -7,7 +7,6 @@ MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", "")
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "minio:9000")
 BUCKET_NAME = os.getenv("MINIO_BUCKET", "detections")
 
-# Cliente MinIO
 minio_client = Minio(
     MINIO_ENDPOINT,
     access_key=MINIO_ACCESS_KEY,
@@ -15,12 +14,10 @@ minio_client = Minio(
     secure=False,
 )
 
-# Garante que o bucket existe
 def ensure_bucket():
     if not minio_client.bucket_exists(BUCKET_NAME):
         minio_client.make_bucket(BUCKET_NAME)
 
-# Inicializa MinIO na aplicação
 def init_minio():
     try:
         ensure_bucket()
