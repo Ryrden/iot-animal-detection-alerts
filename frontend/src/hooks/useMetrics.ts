@@ -1,146 +1,144 @@
-import { useState, useCallback } from 'react'; 
-import { metricsService } from '../services/metricsService';
-import { mockDetections, speciesData, timelineData } from '../data/mockData';
-import { toast } from '@/lib/toast';
+import { toast } from "@/lib/toast";
+import { HourlyMetric, MetricsSummary, SpeciesMetric } from "@/services/types";
+import { useCallback, useEffect, useState } from "react";
+import { metricsService } from "../services/metricsService";
+import {
+  mockHourlyMetrics,
+  mockMetricsSummary,
+  mockSpeciesMetrics,
+} from "@/data/mockData";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
-
-interface MetricsSummary {
-  totalDetections: number;
-  uniqueSpecies: number;
-  mostCommonSpecies: string;
-  averageConfidence: number;
-}
-
-interface SpeciesMetrics {
-  species: Array<{
-    name: string;
-    count: number;
-    averageConfidence: number;
-  }>;
-}
-
-interface HourlyMetrics {
-  hours: Array<{
-    hour: string;
-    detections: number;
-  }>;
-}
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 interface UseMetricsReturn {
   summary: MetricsSummary | null;
-  speciesMetrics: SpeciesMetrics | null;
-  hourlyMetrics: HourlyMetrics | null;
+  speciesMetrics: SpeciesMetric[] | null;
+  hourlyMetrics: HourlyMetric[] | null;
   loading: boolean;
+  error: string | null;
   fetchSummary: (from?: string, to?: string) => Promise<void>;
   fetchSpeciesMetrics: (from?: string, to?: string) => Promise<void>;
   fetchHourlyMetrics: (from?: string, to?: string) => Promise<void>;
+  retry: () => void;
 }
 
-export function useMetrics(): UseMetricsReturn {
-  const [summary, setSummary] = useState<MetricsSummary | null>(null);
-  const [speciesMetrics, setSpeciesMetrics] = useState<SpeciesMetrics | null>(null);
-  const [hourlyMetrics, setHourlyMetrics] = useState<HourlyMetrics | null>(null);
-  const [loading, setLoading] = useState(false);
+const DEFAULT_SUMMARY: MetricsSummary = {
+  totalDetections: 0,
+  uniqueIdentifiedSpecies: 0,
+  todayTotalDetections: 0,
+  averageConfidence: 0,
+};
 
-  const handleError = useCallback((operation: string) => {
+export function useMetrics(): UseMetricsReturn {
+  const [summary, setSummary] = useState<MetricsSummary | null>(DEFAULT_SUMMARY);
+  const [speciesMetrics, setSpeciesMetrics] = useState<SpeciesMetric[] | null>(
+    null
+  );
+  const [hourlyMetrics, setHourlyMetrics] = useState<HourlyMetric[] | null>(
+    null
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleError = useCallback((operation: string, errorMessage?: string) => {
+    const message = errorMessage || "Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.";
+    setError(message);
     toast.error(operation, {
-      description: "Ocorreu um erro inesperado. Por favor, tente novamente mais tarde."
+      description: message,
     });
   }, []);
 
-  const fetchSummary = useCallback(async (from?: string, to?: string) => {
-    try {
-      setLoading(true);
+  const fetchSummary = useCallback(
+    async (from?: string, to?: string) => {
+      try {
+        setLoading(true);
+        setError(null);
 
-      if (USE_MOCK) {
-        // Usar dados já processados do mock
-        const totalDetections = speciesData.reduce((sum, species) => sum + species.value, 0);
-        const mockSummary: MetricsSummary = {
-          totalDetections,
-          uniqueSpecies: speciesData.length,
-          mostCommonSpecies: speciesData.sort((a, b) => b.value - a.value)[0].name,
-          averageConfidence: 0.92 // Valor médio fixo para mock
-        };
+        if (USE_MOCK) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          setSummary(mockMetricsSummary);
+          return;
+        }
 
-        // Simular delay da rede
-        await new Promise(resolve => setTimeout(resolve, 500));
-        setSummary(mockSummary);
-      } else {
         const data = await metricsService.getMetricsSummary(from, to);
         setSummary(data);
+      } catch (err) {
+        console.error("Error fetching summary metrics:", err);
+        handleError("Erro ao carregar métricas dos cartões de resumo");
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      handleError('Erro ao carregar métricas dos cartões de resumo');
-    } finally {
-      setLoading(false);
-    }
-  }, [handleError]);
+    },
+    [handleError]
+  );
 
-  const fetchSpeciesMetrics = useCallback(async (from?: string, to?: string) => {
-    try {
-      setLoading(true);
+  const fetchSpeciesMetrics = useCallback(
+    async (from?: string, to?: string) => {
+      try {
+        setLoading(true);
+        setError(null);
 
-      if (USE_MOCK) {
-        // Usar os dados do mock de espécies
-        const mockSpeciesMetrics: SpeciesMetrics = {
-          species: speciesData.map((species) => ({
-            name: species.name,
-            count: species.value,
-            averageConfidence: 0.92 // Média de confiança fixa para dados mockados
-          }))
-        };
+        if (USE_MOCK) {
+          setSpeciesMetrics(mockSpeciesMetrics);
+          return;
+        }
 
-        await new Promise(resolve => setTimeout(resolve, 500));
-        setSpeciesMetrics(mockSpeciesMetrics);
-      } else {
         const data = await metricsService.getMetricsBySpecies(from, to);
+        await new Promise(resolve => setTimeout(resolve, 1500));
         setSpeciesMetrics(data);
+      } catch (err) {
+        console.error("Error fetching species metrics:", err);
+        handleError("Erro ao carregar métricas por espécie");
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      handleError('Erro ao carregar métricas por espécie');
-    } finally {
-      setLoading(false);
-    }
-  }, [handleError]);
+    },
+    [handleError]
+  );
 
-  const fetchHourlyMetrics = useCallback(async (from?: string, to?: string) => {
-    try {
-      setLoading(true);
+  const fetchHourlyMetrics = useCallback(
+    async (from?: string, to?: string) => {
+      try {
+        setLoading(true);
+        setError(null);
 
-      if (USE_MOCK) {
-        // Usar os dados do mock de timeline
-        const mockHourlyMetrics: HourlyMetrics = {
-          hours: timelineData.map((timeSlot) => {
-            // Converter o formato "HH-HH" para a hora inicial
-            const hour = parseInt(timeSlot.hour.split('-')[0]);
-            return {
-              hour: timeSlot.hour,
-              detections: timeSlot.detections
-            };
-          })
-        };
+        if (USE_MOCK) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          setHourlyMetrics(mockHourlyMetrics);
+          return;
+        }
 
-        await new Promise(resolve => setTimeout(resolve, 500));
-        setHourlyMetrics(mockHourlyMetrics);
-      } else {
         const data = await metricsService.getMetricsByHour(from, to);
         setHourlyMetrics(data);
+      } catch (err) {
+        console.error("Error fetching hourly metrics:", err);
+        handleError("Erro ao carregar métricas por horário");
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      handleError('Erro ao carregar métricas por horário');
-    } finally {
-      setLoading(false);
-    }
-  }, [handleError]);
+    },
+    [handleError]
+  );
+
+  const retry = useCallback(() => {
+    setError(null);
+    Promise.all([fetchSummary(), fetchSpeciesMetrics(), fetchHourlyMetrics()]);
+  }, [fetchSummary, fetchSpeciesMetrics, fetchHourlyMetrics]);
+
+  useEffect(() => {
+    setError(null);
+    Promise.all([fetchSummary(), fetchSpeciesMetrics(), fetchHourlyMetrics()]);
+  }, [fetchSummary, fetchSpeciesMetrics, fetchHourlyMetrics]);
 
   return {
     summary,
     speciesMetrics,
     hourlyMetrics,
     loading,
+    error,
     fetchSummary,
     fetchSpeciesMetrics,
     fetchHourlyMetrics,
+    retry,
   };
 }
