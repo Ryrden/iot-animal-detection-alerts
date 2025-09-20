@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.router import auth_router, metrics_router, detection_router
+from router import auth_router, metrics_router, detection_router
 
 app = FastAPI()
 

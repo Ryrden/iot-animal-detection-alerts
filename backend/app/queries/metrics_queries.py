@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from app.models import Detection, Capture
+from models import Detection, Capture
 
 def get_summary(db: Session, start, end):
     total = db.query(func.count(Detection.id)).join(Capture).filter(

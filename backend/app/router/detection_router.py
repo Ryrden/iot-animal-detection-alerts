@@ -1,6 +1,13 @@
-from fastapi import APIRouter, Depends
-from app.db import SessionLocal
-from app.service import detection_service
+from fastapi import APIRouter, Query, Depends
+from db import SessionLocal
+from service import detection_service
+from service.auth_service import authenticate
+from sqlalchemy.orm import Session
+from typing import Optional
+
+from schemas import DetectionListResponse, Detection
+from queries.detection_queries import get_detections
+from service.auth_service import authenticate
 
 router = APIRouter(prefix="/detections", tags=["Detections"])
 
@@ -11,6 +18,16 @@ def get_db():
     finally:
         db.close()
 
-@router.get("/")
-def detections(skip: int = 0, limit: int = 50, db=Depends(get_db)):
-    return detection_service.fetch_detections(db, skip, limit)
+@router.get("/", response_model=DetectionListResponse)
+async def detections(
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1),
+    from_: Optional[str] = Query(None, alias="from"),
+    to: Optional[str] = Query(None, alias="to"),
+    species: Optional[str] = None,
+    db=Depends(get_db),
+    user=Depends(authenticate),
+):
+    skip = (page - 1) * limit
+    return detection_service.fetch_detections(db, skip=skip, limit=limit, page=page, limit_per_page=limit, species=species, from_=from_, to=to)
+

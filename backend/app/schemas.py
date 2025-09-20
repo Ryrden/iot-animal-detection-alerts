@@ -34,14 +34,13 @@ class WeatherInfo(BaseModel):
 
 class Detection(BaseModel):
     id: str
-    species: Optional[str]
+    species: str
     timestamp: str
-    image: str
+    image: Optional[str]
     camera: Optional[str]
-    weather: Optional[Dict]  # ou WeatherInfo
+    weather: Optional[dict]
     location: Optional[str]
     confidence: float
-
 
 class DetectionListResponse(BaseModel):
     items: List[Detection]

@@ -13,3 +13,4 @@ python-dotenv==1.0.0
 orjson==3.9.0
 bcrypt
 sqlalchemy
+psycopg2
