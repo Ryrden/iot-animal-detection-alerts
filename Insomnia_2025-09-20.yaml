@@ -1,0 +1,199 @@
+type: collection.insomnia.rest/5.0
+name: My first collection
+meta:
+  id: wrk_35f1696ad81a4e888c073b147fb0a02e
+  created: 1757642573919
+  modified: 1757642573919
+  description: ""
+collection:
+  - url: http://localhost:3333/test
+    name: Test
+    meta:
+      id: req_24756a57cf63465d9bc309878a9bb671
+      created: 1757642573964
+      modified: 1758407529345
+      isPrivate: false
+      description: ""
+      sortKey: -1757642573964
+    method: GET
+    headers:
+      - name: User-Agent
+        value: insomnia/11.6.0
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:3333/detections?page=1&limit=20
+    name: Detections
+    meta:
+      id: req_2cad16083e70496e913b9a17dcc27182
+      created: 1758407618326
+      modified: 1758409934555
+      isPrivate: false
+      description: ""
+      sortKey: -1758407618326
+    method: GET
+    headers:
+      - name: User-Agent
+        value: insomnia/11.6.1
+    authentication:
+      type: basic
+      useISO88591: false
+      disabled: false
+      username: admin
+      password: admin
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:3333/metrics/summary
+    name: Summary from/to
+    meta:
+      id: req_3ceb9f47707848b0914ccdb26fb41a85
+      created: 1758408205555
+      modified: 1758408368000
+      isPrivate: false
+      description: ""
+      sortKey: -1758408205555
+    method: GET
+    parameters:
+      - name: from_
+        value: 2024-01-01
+        disabled: false
+        id: pair_f7d0dca444f34c9b97be40173250b873
+      - name: to
+        value: 2024-12-31
+        disabled: false
+        id: pair_92a67e5a4a314d67abdf1ea4d23f4dd2
+    authentication:
+      username: user
+      password: password
+      type: basic
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:3333/metrics/by-species
+    name: By species
+    meta:
+      id: req_aff06ba89f724b329eed65f1c861a89c
+      created: 1758408388299
+      modified: 1758408444294
+      isPrivate: false
+      description: ""
+      sortKey: -1758408388299
+    method: GET
+    parameters:
+      - name: from
+        value: 2024-01-01
+        disabled: false
+        id: pair_d2f6b9bd622b433ba02d387286fad11b
+      - name: to
+        value: 2024-12-31
+        disabled: false
+        id: pair_168d4215f75c4b958ecab2ca9c118829
+    authentication:
+      username: user
+      password: password
+      type: basic
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:3333/detections/123e4567-e89b-12d3-a456-426614174000
+    name: By ID
+    meta:
+      id: req_5f073c44cea74eaabd517bf64953a36e
+      created: 1758408510121
+      modified: 1758408518020
+      isPrivate: false
+      description: ""
+      sortKey: -1758408510121
+    method: GET
+    authentication:
+      username: user
+      password: password
+      type: basic
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+  - url: http://localhost:3333/detections
+    name: New Request
+    meta:
+      id: req_50fcf964c5624c17a5e5db83ed415c80
+      created: 1758410663835
+      modified: 1758411486208
+      isPrivate: false
+      description: ""
+      sortKey: -1758410663835
+    method: GET
+    parameters:
+      - name: page
+        value: "1"
+        disabled: false
+        id: pair_52595c3477d943b7884ff00dffe6302b
+      - name: limit
+        value: "20"
+        disabled: false
+        id: pair_f13323fd4e054bd68524c9a1bab9de9a
+      - name: species
+        value: lion
+        disabled: false
+        id: pair_24a06b978c8f405ca3dabbd4cbafedd7
+      - name: from
+        value: 2025-09-01T00:00:00
+        disabled: false
+        id: pair_c88883f33c7d4187b7af4e0d9b2ee614
+      - name: to
+        value: 2025-09-20T23:59:59
+        disabled: false
+        id: pair_07393d7d6efa4fb3b8c953ab7da36a94
+    headers:
+      - name: accept
+        value: application/json
+    authentication:
+      username: admin
+      password: admin
+      type: basic
+    settings:
+      renderRequestBody: true
+      encodeUrl: true
+      followRedirects: global
+      cookies:
+        send: true
+        store: true
+      rebuildPath: true
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_2bdc4a0cd9abf6ffcb6b0368b8f3ee7a6d7e1108
+    created: 1757642573923
+    modified: 1757642573923
+environments:
+  name: Base Environment
+  meta:
+    id: env_2bdc4a0cd9abf6ffcb6b0368b8f3ee7a6d7e1108
+    created: 1757642573922
+    modified: 1757642573922
+    isPrivate: false
