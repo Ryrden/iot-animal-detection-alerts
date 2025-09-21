@@ -33,7 +33,7 @@ def detections_by_species(db: Session):
         .group_by(Detection.species_label)
         .all()
     )
-    return [{"species": r[0], "count": r[1]} for r in rows]
+    return [{"specie": r[0], "count": r[1]} for r in rows]
 
 def get_hourly_metrics(db: Session):
     now = datetime.utcnow()
