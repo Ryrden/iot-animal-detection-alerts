@@ -26,11 +26,10 @@ def get_metrics_summary(db: Session):
     }
 
 
-def detections_by_species(db: Session, start, end):
+def detections_by_species(db: Session):
     rows = (
         db.query(Detection.species_label, func.count(Detection.id))
         .join(Capture)
-        .filter(Capture.captured_at.between(start, end))
         .group_by(Detection.species_label)
         .all()
     )
