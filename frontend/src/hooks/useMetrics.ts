@@ -8,8 +8,6 @@ import {
   mockSpeciesMetrics,
 } from "@/data/mockData";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
-
 interface UseMetricsReturn {
   summary: MetricsSummary | null;
   speciesMetrics: SpeciesMetric[] | null;
@@ -54,12 +52,6 @@ export function useMetrics(): UseMetricsReturn {
         setLoading(true);
         setError(null);
 
-        if (USE_MOCK) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          setSummary(mockMetricsSummary);
-          return;
-        }
-
         const data = await metricsService.getMetricsSummary(from, to);
         setSummary(data);
       } catch (err) {
@@ -77,11 +69,6 @@ export function useMetrics(): UseMetricsReturn {
       try {
         setLoading(true);
         setError(null);
-
-        if (USE_MOCK) {
-          setSpeciesMetrics(mockSpeciesMetrics);
-          return;
-        }
 
         const data = await metricsService.getMetricsBySpecies(from, to);
         await new Promise(resolve => setTimeout(resolve, 1500));
@@ -101,12 +88,6 @@ export function useMetrics(): UseMetricsReturn {
       try {
         setLoading(true);
         setError(null);
-
-        if (USE_MOCK) {
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          setHourlyMetrics(mockHourlyMetrics);
-          return;
-        }
 
         const data = await metricsService.getMetricsByHour(from, to);
         setHourlyMetrics(data);
