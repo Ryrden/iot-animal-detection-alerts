@@ -1,23 +1,21 @@
 version: '3'
 
 services:
-  frontend:
-    container_name: icmc-animais-frontend
-    image: icmc-animais-frontend
+  web:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/web.Dockerfile
       args:
-        VITE_FETCH_METRICS_USE_MOCK: false
-        VITE_FETCH_DETECTIONS_USE_MOCK: true
-        VITE_API_URL: "http://localhost:3333"
+        VITE_API_URL: "/api"
+        VITE_FETCH_METRICS_USE_MOCK: "false"
+        VITE_FETCH_DETECTIONS_USE_MOCK: "true"
+    container_name: icmc-animais-web
     ports:
-      - "5173:8080"
-    restart: unless-stopped
+      - "5173:80"           # única porta web pública
     depends_on:
       - backend
-    networks:
-      - default
+      - grafana
+    restart: unless-stopped
     
   grafana:
     image: grafana/grafana-enterprise
@@ -27,8 +25,6 @@ services:
       - "3000:3000"
     depends_on:
       - backend
-    networks:
-      - default
   
   backend:
     container_name: icmc-animais-backend
@@ -36,8 +32,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    ports:
-      - "3333:3333"
     restart: on-failure
     depends_on:
       - mqtt-broker
@@ -48,8 +42,6 @@ services:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
       - MINIO_BUCKET=detections
-    networks:
-      - default
 
   mqtt-broker:
     image: eclipse-mosquitto
@@ -60,8 +52,6 @@ services:
       - ./mosquitto/config:/mosquitto/config
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
-    networks:
-      - default
 
   timescaledb:
     image: timescale/timescaledb:latest-pg17 
@@ -75,8 +65,6 @@ services:
       - "5432:5432"
     volumes:
       - ./database:/docker-entrypoint-initdb.d
-    networks:
-      - default
 
   minio:
     image: minio/minio
@@ -91,9 +79,4 @@ services:
       - "5373:9000"
       - "9001:9001"
     restart: unless-stopped
-    networks:
-      - default
-
-networks:
-  default:
-    driver: bridge
+    
