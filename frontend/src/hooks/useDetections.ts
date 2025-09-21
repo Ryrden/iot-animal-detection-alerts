@@ -98,7 +98,6 @@ export function useDetections(): UseDetectionsReturn {
     fetchDetections({
       page: 1,
       limit: 10,
-      species: "all",
     });
   }, [fetchDetections]);
 
@@ -106,7 +105,6 @@ export function useDetections(): UseDetectionsReturn {
     fetchDetections({
       page: 1,
       limit: 10,
-      species: "all",
     });
   }, [fetchDetections]);
 
