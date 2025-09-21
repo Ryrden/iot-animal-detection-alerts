@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { mockDetectionResponse, mockDetections } from "@/data/mockData";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+const USE_MOCK = import.meta.env.VITE_FETCH_DETECTIONS_USE_MOCK === "true";
 
 type FetchParams = {
   page?: number;

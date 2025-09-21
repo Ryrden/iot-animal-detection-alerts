@@ -8,7 +8,7 @@ import {
   mockSpeciesMetrics,
 } from "@/data/mockData";
 
-const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+const USE_MOCK = import.meta.env.VITE_FETCH_METRICS_USE_MOCK === "true";
 
 interface UseMetricsReturn {
   summary: MetricsSummary | null;
