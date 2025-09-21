@@ -88,7 +88,7 @@ void initWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
-  Serial.print("Conectando WiFi");
+  Serial.printf("Conectando WiFi com SSID: %s\n", WIFI_SSID);
   while (WiFi.status() != WL_CONNECTED) { delay(200); Serial.print("."); }
   Serial.printf("\nIP: %s\n", WiFi.localIP().toString().c_str());
   Serial.printf("MJPEG:  http://%s%s\n", WiFi.localIP().toString().c_str(), URL_STREAM);

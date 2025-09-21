@@ -6,6 +6,8 @@ Na IDE Do arduino você vai em File > Preferences > Settings e adiciona a seguni
 
 Em seguida, vc baixa o ESP32 by Espressif Systems (versão 3.0.0) através do Board Manager e escolha o board `Ai Thinker ESP32-CAM`.
 
+Alem disso, na aba Library Manager, você precisa baixar a biblioteca `esp32cam by junxiao Shi`.
+
 Assim, o código [main.cpp](src/main.cpp) deve funcionar corretamente.
 
 TBD: Fazer tudo isso funcionar sem a IDE do Arduino, apenas utilizando o platformio.ini
