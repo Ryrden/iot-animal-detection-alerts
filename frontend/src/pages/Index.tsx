@@ -151,8 +151,8 @@ const Index = () => {
                 <SelectContent>
                   <SelectItem value="all">Todas as espécies</SelectItem>
                   {speciesMetrics?.map((s) => (
-                    <SelectItem key={s.name} value={s.name}>
-                      {s.name}
+                    <SelectItem key={s.specie} value={s.specie}>
+                      {s.specie}
                     </SelectItem>
                   ))}
                 </SelectContent>

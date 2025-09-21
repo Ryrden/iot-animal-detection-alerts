@@ -68,11 +68,11 @@ export const mockDetectionResponse: DetectionListResponse = {
 };
 
 export const mockSpeciesMetrics: SpeciesMetric[] = [
-  { name: "Onça-pintada", count: 12 },
-  { name: "Capivara", count: 28 },
-  { name: "Tucano", count: 15 },
-  { name: "Tamanduá", count: 8 },
-  { name: "Preguiça", count: 5 },
+  { specie: "Onça-pintada", count: 12 },
+  { specie: "Capivara", count: 28 },
+  { specie: "Tucano", count: 15 },
+  { specie: "Tamanduá", count: 8 },
+  { specie: "Preguiça", count: 5 },
 ];
 
 export const mockHourlyMetrics: HourlyMetric[] = [

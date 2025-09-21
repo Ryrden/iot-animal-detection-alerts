@@ -5,7 +5,7 @@ export interface MetricsSummary {
   averageConfidence: number; // 0..1 (UI multiplies by 100)
 }
 export interface SpeciesMetric {
-  name: string;
+  specie: string;
   count: number;
 }
 
