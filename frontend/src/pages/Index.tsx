@@ -154,7 +154,7 @@ const Index = () => {
                     <SelectItem key={s.name} value={s.name}>
                       {s.name}
                     </SelectItem>
-                  ))}''
+                  ))}
                 </SelectContent>
               </Select>
               <Button variant="outline">Exportar Dados</Button>

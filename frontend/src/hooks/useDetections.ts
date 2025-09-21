@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { mockDetectionResponse, mockDetections } from "@/data/mockData";
 
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 type FetchParams = {
   page?: number;
@@ -48,6 +49,12 @@ export function useDetections(): UseDetectionsReturn {
         setLoading(true);
         setError(null);
 
+        if (USE_MOCK) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          setDetections(mockDetectionResponse);
+          return;
+        }
+
         const data = await detectionService.getDetections(params);
         setDetections(data);
       } catch (err) {
@@ -66,6 +73,14 @@ export function useDetections(): UseDetectionsReturn {
         setLoading(true);
         setError(null);
 
+        if (USE_MOCK) {
+          const detection = mockDetections.find((d) => d.id === id);
+          if (!detection) throw new Error("NotFound");
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          setCurrentDetection(detection);
+          return;
+        }
+
         const data = await detectionService.getDetectionById(id);
         setCurrentDetection(data);
       } catch (err) {
@@ -82,14 +97,16 @@ export function useDetections(): UseDetectionsReturn {
     setError(null);
     fetchDetections({
       page: 1,
-      limit: 10
+      limit: 10,
+      species: "all",
     });
   }, [fetchDetections]);
 
   useEffect(() => {
     fetchDetections({
       page: 1,
-      limit: 10
+      limit: 10,
+      species: "all",
     });
   }, [fetchDetections]);
 

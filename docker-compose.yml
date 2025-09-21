@@ -10,13 +10,11 @@ services:
     ports:
       - "5173:8080"
     environment:
-      - VITE_USE_MOCK=false
+      - VITE_USE_MOCK=true
       - VITE_API_URL=http://backend:3333
     restart: unless-stopped
     depends_on:
       - backend
-    networks:
-      - default
     
   grafana:
     image: grafana/grafana-enterprise
@@ -45,8 +43,6 @@ services:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
       - MINIO_BUCKET=detections
-    networks:
-      - default
 
   mqtt-broker:
     image: eclipse-mosquitto
@@ -70,9 +66,7 @@ services:
       - "5432:5432"
     volumes:
       - ./database:/docker-entrypoint-initdb.d
-    networks:
-      - default
-      
+
   minio:
     image: minio/minio
     container_name: minio
@@ -86,8 +80,3 @@ services:
       - "5373:9000"
       - "9001:9001"
     restart: unless-stopped
-
-
-networks:
-  default:
-    driver: bridge
