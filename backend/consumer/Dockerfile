@@ -13,6 +13,7 @@ COPY consumer/mqtt_service.py ./mqtt_service.py
 COPY api/db.py ./db.py
 COPY api/models.py ./models.py
 
+# TODO: Verificar se é necessário definir variaveis de ambiente aqui e no docker-compose
 ENV MQTT_BROKER=andromeda.lasdpc.icmc.usp.br
 ENV MQTT_PORT=5273
 
