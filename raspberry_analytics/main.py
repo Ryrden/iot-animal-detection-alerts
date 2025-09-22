@@ -9,16 +9,18 @@ from datetime import datetime
 import uuid
 import io
 
+
+
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", type=str, default="yolov8n.pt", help="YOLO model path")
     parser.add_argument("--source", type=str, required=True, help="RTSP or HTTP stream URL")
     parser.add_argument("--resolution", type=str, default="640x480", help="Resolution as WIDTHxHEIGHT")
     parser.add_argument("--interval", type=float, default=1.0, help="Seconds between detections")
-    parser.add_argument("--mqtt_broker", type=str, required=True, help="MQTT broker hostname or IP")
+    parser.add_argument("--mqtt_broker", type=str, default="andromeda.lasdpc.icmc.usp.br", help="MQTT broker hostname or IP")
     parser.add_argument("--mqtt_topic", type=str, default="icmc/fauna/detections", help="MQTT topic to publish metadata")
     parser.add_argument("--mqtt_port", type=int, default=5273, help="MQTT broker port")
-    parser.add_argument("--minio_endpoint", type=str, default="andromeda.lasdpc.icmc.usp.br:9000")
+    parser.add_argument("--minio_endpoint", type=str, default="andromeda.lasdpc.icmc.usp.br:5373")
     parser.add_argument("--minio_user", type=str, default="minio")
     parser.add_argument("--minio_pass", type=str, default="minio_123")
     parser.add_argument("--bucket", type=str, default="detections")
