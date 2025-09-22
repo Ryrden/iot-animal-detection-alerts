@@ -15,7 +15,7 @@ class Camera(Base):
     __tablename__ = "camera"
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     ip = Column(Text, nullable=False)
-    code = Column(Text, nullable=False)
+    code = Column(Text, nullable=True)
 
 class Image(Base):
     __tablename__ = "image"
@@ -28,7 +28,7 @@ class Image(Base):
 class Species(Base):
     __tablename__ = "species"
     label = Column(Text, primary_key=True)
-    name = Column(Text, nullable=False)
+    name = Column(Text, nullable=True)
 
 
 class Capture(Base):

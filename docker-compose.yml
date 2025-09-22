@@ -17,11 +17,11 @@ services:
       - grafana
     restart: unless-stopped
     
-  mqtt-consumer:
+  consumer:
     build:
       context: ./backend
       dockerfile: consumer/Dockerfile
-    container_name: icmc-animais-mqtt-consumer
+    container_name: consumer
     restart: unless-stopped
     environment:
       MQTT_BROKER: ${MQTT_BROKER}

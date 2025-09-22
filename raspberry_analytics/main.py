@@ -106,9 +106,13 @@ def main():
                     "frame_id": frame_id,
                     "timestamp": datetime.utcnow().isoformat(),
                     "objects": detections,
-                    "image_url": f"http://backend:3333/images/{frame_id}"
+                    "cam_ip": "10.0.2.17",   # temporary, gotta get it from ESP32
+                    "cam_id": 1,
+                    "code": 0, # may be removed
+                    "image_url_raw": f"/images/{frame_id}"   
                 }
 
+                # Publish to MQTT
                 publish.single(args.mqtt_topic, json.dumps(payload), hostname=args.mqtt_broker, port=args.mqtt_port)
                 print(f"📡 Published detection metadata to {args.mqtt_topic}")
             else:
