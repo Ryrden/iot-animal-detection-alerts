@@ -21,13 +21,15 @@ const SPECIES_COLORS = [
 ];
 
 export function DetectionChart({ type, data, loading = false, error = null, onRetry }: DetectionChartProps) {
+  const colSpan = type === "species" ? "col-span-1" : "col-span-2";
+
   if (loading) {
     return <DetectionChartSkeleton type={type} />;
   }
 
   if (error) {
     return (
-      <Card className={type === "species" ? "col-span-1" : "col-span-2"}>
+      <Card className={colSpan}>
         <CardHeader>
           <CardTitle>
             {type === "species" ? "Detecções por Espécie" : "Detecções por Horário"}
@@ -48,7 +50,7 @@ export function DetectionChart({ type, data, loading = false, error = null, onRe
 
   if (!data || data.length === 0) {
     return (
-      <Card className={type === "species" ? "col-span-1" : "col-span-2"}>
+      <Card className={colSpan}>
         <CardHeader>
           <CardTitle>
             {type === "species" ? "Detecções por Espécie" : "Detecções por Horário"}

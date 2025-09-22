@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LucideIcon } from "lucide-react";
+import { ErrorState } from "./ErrorState";
 
 interface StatCardProps {
   title: string;
@@ -9,9 +10,20 @@ interface StatCardProps {
   trend?: string;
   variant?: "forest" | "nature" | "earth" | "water";
   loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
-export function StatCard({ title, value, icon: Icon, trend, variant = "forest", loading = false }: StatCardProps) {
+export function StatCard({ 
+  title, 
+  value, 
+  icon: Icon, 
+  trend, 
+  variant = "forest", 
+  loading = false,
+  error = null,
+  onRetry
+}: StatCardProps) {
   const variants = {
     forest: "bg-forest-light border-forest/20 shadow-nature",
     nature: "bg-nature-light border-nature/20",
@@ -25,6 +37,22 @@ export function StatCard({ title, value, icon: Icon, trend, variant = "forest", 
     earth: "text-earth",
     water: "text-water"
   };
+
+  if (error) {
+    return (
+      <Card className={`transition-all duration-300 ${variants[variant]}`}>
+        <CardContent className="p-6">
+          <ErrorState
+            title="Erro ao carregar"
+            message={error}
+            onRetry={onRetry}
+            type="general"
+            className="border-0 bg-transparent"
+          />
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (loading) {
     return (

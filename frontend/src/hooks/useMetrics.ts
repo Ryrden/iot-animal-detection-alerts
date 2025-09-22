@@ -14,12 +14,25 @@ interface UseMetricsReturn {
   summary: MetricsSummary | null;
   speciesMetrics: SpeciesMetric[] | null;
   hourlyMetrics: HourlyMetric[] | null;
-  loading: boolean;
-  error: string | null;
+  loading: {
+    summary: boolean;
+    species: boolean;
+    hourly: boolean;
+  };
+  error: {
+    summary: string | null;
+    species: string | null;
+    hourly: string | null;
+  };
   fetchSummary: (from?: string, to?: string) => Promise<void>;
   fetchSpeciesMetrics: (from?: string, to?: string) => Promise<void>;
   fetchHourlyMetrics: (from?: string, to?: string) => Promise<void>;
-  retry: () => void;
+  retry: {
+    summary: () => void;
+    species: () => void;
+    hourly: () => void;
+    all: () => void;
+  };
 }
 
 const DEFAULT_SUMMARY: MetricsSummary = {
@@ -37,12 +50,22 @@ export function useMetrics(): UseMetricsReturn {
   const [hourlyMetrics, setHourlyMetrics] = useState<HourlyMetric[] | null>(
     null
   );
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  
+  const [loading, setLoading] = useState({
+    summary: false,
+    species: false,
+    hourly: false,
+  });
+  
+  const [error, setError] = useState({
+    summary: null as string | null,
+    species: null as string | null,
+    hourly: null as string | null,
+  });
 
-  const handleError = useCallback((operation: string, errorMessage?: string) => {
+  const handleError = useCallback((type: keyof typeof error, operation: string, errorMessage?: string) => {
     const message = errorMessage || "Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.";
-    setError(message);
+    setError(prev => ({ ...prev, [type]: message }));
     toast.error(operation, {
       description: message,
     });
@@ -51,8 +74,8 @@ export function useMetrics(): UseMetricsReturn {
   const fetchSummary = useCallback(
     async (from?: string, to?: string) => {
       try {
-        setLoading(true);
-        setError(null);
+        setLoading(prev => ({ ...prev, summary: true }));
+        setError(prev => ({ ...prev, summary: null }));
 
         if (USE_MOCK) {
           await new Promise(resolve => setTimeout(resolve, 1500));
@@ -64,9 +87,9 @@ export function useMetrics(): UseMetricsReturn {
         setSummary(data);
       } catch (err) {
         console.error("Error fetching summary metrics:", err);
-        handleError("Erro ao carregar métricas dos cartões de resumo");
+        handleError("summary", "Erro ao carregar métricas dos cartões de resumo");
       } finally {
-        setLoading(false);
+        setLoading(prev => ({ ...prev, summary: false }));
       }
     },
     [handleError]
@@ -75,22 +98,22 @@ export function useMetrics(): UseMetricsReturn {
   const fetchSpeciesMetrics = useCallback(
     async (from?: string, to?: string) => {
       try {
-        setLoading(true);
-        setError(null);
+        setLoading(prev => ({ ...prev, species: true }));
+        setError(prev => ({ ...prev, species: null }));
 
         if (USE_MOCK) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
           setSpeciesMetrics(mockSpeciesMetrics);
           return;
         }
 
         const data = await metricsService.getMetricsBySpecies(from, to);
-        await new Promise(resolve => setTimeout(resolve, 1500));
         setSpeciesMetrics(data);
       } catch (err) {
         console.error("Error fetching species metrics:", err);
-        handleError("Erro ao carregar métricas por espécie");
+        handleError("species", "Erro ao carregar métricas por espécie");
       } finally {
-        setLoading(false);
+        setLoading(prev => ({ ...prev, species: false }));
       }
     },
     [handleError]
@@ -99,8 +122,8 @@ export function useMetrics(): UseMetricsReturn {
   const fetchHourlyMetrics = useCallback(
     async (from?: string, to?: string) => {
       try {
-        setLoading(true);
-        setError(null);
+        setLoading(prev => ({ ...prev, hourly: true }));
+        setError(prev => ({ ...prev, hourly: null }));
 
         if (USE_MOCK) {
           await new Promise(resolve => setTimeout(resolve, 1500));
@@ -112,21 +135,33 @@ export function useMetrics(): UseMetricsReturn {
         setHourlyMetrics(data);
       } catch (err) {
         console.error("Error fetching hourly metrics:", err);
-        handleError("Erro ao carregar métricas por horário");
+        handleError("hourly", "Erro ao carregar métricas por horário");
       } finally {
-        setLoading(false);
+        setLoading(prev => ({ ...prev, hourly: false }));
       }
     },
     [handleError]
   );
 
-  const retry = useCallback(() => {
-    setError(null);
-    Promise.all([fetchSummary(), fetchSpeciesMetrics(), fetchHourlyMetrics()]);
-  }, [fetchSummary, fetchSpeciesMetrics, fetchHourlyMetrics]);
+  const retry = {
+    summary: useCallback(() => {
+      fetchSummary();
+    }, [fetchSummary]),
+    
+    species: useCallback(() => {
+      fetchSpeciesMetrics();
+    }, [fetchSpeciesMetrics]),
+    
+    hourly: useCallback(() => {
+      fetchHourlyMetrics();
+    }, [fetchHourlyMetrics]),
+    
+    all: useCallback(() => {
+      Promise.all([fetchSummary(), fetchSpeciesMetrics(), fetchHourlyMetrics()]);
+    }, [fetchSummary, fetchSpeciesMetrics, fetchHourlyMetrics])
+  };
 
   useEffect(() => {
-    setError(null);
     Promise.all([fetchSummary(), fetchSpeciesMetrics(), fetchHourlyMetrics()]);
   }, [fetchSummary, fetchSpeciesMetrics, fetchHourlyMetrics]);
 

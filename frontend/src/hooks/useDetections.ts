@@ -94,7 +94,6 @@ export function useDetections(): UseDetectionsReturn {
   );
 
   const retry = useCallback(() => {
-    setError(null);
     fetchDetections({
       page: 1,
       limit: 10,
