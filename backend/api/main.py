@@ -25,8 +25,13 @@ app.include_router(metrics_router.router)
 app.include_router(detection_router.router)
 
 # Initialize MQTT consumer when FastAPI starts
+import logging
+logger = logging.getLogger("mqtt_service")
+logger.setLevel(logging.INFO)
+
 @app.on_event("startup")
 async def startup_event():
+    logger.info("✅ Cliente MQTT iniciado")
     print("let's call init_mqtt()")
     init_mqtt()
 
