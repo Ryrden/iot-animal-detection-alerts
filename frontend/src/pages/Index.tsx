@@ -43,7 +43,7 @@ const Index = () => {
     hourlyMetrics,
     loading: metricsLoading,
     error: metricsError,
-    retry: retryMetrics,
+    retry: metricsRetry,
   } = useMetrics();
 
   const handleDetectionClick = (detection: Detection) => {
@@ -52,8 +52,7 @@ const Index = () => {
   };
 
   return (
-    <ErrorBoundary onReset={() => window.location.reload()}>
-      <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
       {/* Hero Section */}
       <div className="relative h-64 bg-gradient-to-r from-forest to-nature">
         <img
@@ -76,56 +75,80 @@ const Index = () => {
       <div className="container mx-auto px-4 py-8 space-y-8">
         {/* Statistics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatCard
-            title="Total de Detecções"
-            value={summary?.totalDetections || 0}
-            icon={Camera}
-            trend={`+12% esta semana`}
-            variant="forest"
-            loading={metricsLoading}
-          />
-          <StatCard
-            title="Total de Espécies Identificadas"
-            value={summary?.uniqueIdentifiedSpecies || 0}
-            icon={Eye}
-            trend={"0 novas esta semana"}
-            variant="nature"
-            loading={metricsLoading}
-          />
-          <StatCard
-            title="Detecções Hoje"
-            value={summary?.todayTotalDetections || 0}
-            icon={Clock}
-            trend="Nas Últimas 24h"
-            variant="water"
-            loading={metricsLoading}
-          />
-          <StatCard
-            title="Taxa de Sucesso"
-            value={`${(summary?.averageConfidence || 0) * 100}%`}
-            icon={TrendingUp}
-            trend="De Confiança média"
-            variant="earth"
-            loading={metricsLoading}
-          />
+          <ErrorBoundary>
+            <StatCard
+              title="Total de Detecções"
+              value={summary?.totalDetections || 0}
+              icon={Camera}
+              trend={`+12% esta semana`}
+              variant="forest"
+              loading={metricsLoading.summary}
+              error={metricsError.summary}
+              onRetry={metricsRetry.summary}
+            />
+          </ErrorBoundary>
+          
+          <ErrorBoundary>
+            <StatCard
+              title="Total de Espécies Identificadas"
+              value={summary?.uniqueIdentifiedSpecies || 0}
+              icon={Eye}
+              trend={"0 novas esta semana"}
+              variant="nature"
+              loading={metricsLoading.summary}
+              error={metricsError.summary}
+              onRetry={metricsRetry.summary}
+            />
+          </ErrorBoundary>
+          
+          <ErrorBoundary>
+            <StatCard
+              title="Detecções Hoje"
+              value={summary?.todayTotalDetections || 0}
+              icon={Clock}
+              trend="Nas Últimas 24h"
+              variant="water"
+              loading={metricsLoading.summary}
+              error={metricsError.summary}
+              onRetry={metricsRetry.summary}
+            />
+          </ErrorBoundary>
+          
+          <ErrorBoundary>
+            <StatCard
+              title="Taxa de Sucesso"
+              value={`${(summary?.averageConfidence || 0) * 100}%`}
+              icon={TrendingUp}
+              trend="De Confiança média"
+              variant="earth"
+              loading={metricsLoading.summary}
+              error={metricsError.summary}
+              onRetry={metricsRetry.summary}
+            />
+          </ErrorBoundary>
         </div>
 
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <DetectionChart
-            type="species"
-            data={speciesMetrics || []}
-            loading={metricsLoading}
-            error={metricsError}
-            onRetry={retryMetrics}
-          />
-          <DetectionChart
-            type="timeline"
-            data={hourlyMetrics || []}
-            loading={metricsLoading}
-            error={metricsError}
-            onRetry={retryMetrics}
-          />
+          <ErrorBoundary>
+            <DetectionChart
+              type="species"
+              data={speciesMetrics || []}
+              loading={metricsLoading.species}
+              error={metricsError.species}
+              onRetry={metricsRetry.species}
+            />
+          </ErrorBoundary>
+          
+          <ErrorBoundary>
+            <DetectionChart
+              type="timeline"
+              data={hourlyMetrics || []}
+              loading={metricsLoading.hourly}
+              error={metricsError.hourly}
+              onRetry={metricsRetry.hourly}
+            />
+          </ErrorBoundary>
         </div>
 
         {/* Filters and Search */}
@@ -160,13 +183,15 @@ const Index = () => {
               <Button variant="outline">Exportar Dados</Button>
             </div>
 
-            <DetectionGrid
-              detections={detections?.items ?? []}
-              onDetectionClick={handleDetectionClick}
-              loading={detectionsLoading}
-              error={detectionsError}
-              onRetry={retryDetections}
-            />
+            <ErrorBoundary>
+              <DetectionGrid
+                detections={detections?.items ?? []}
+                onDetectionClick={handleDetectionClick}
+                loading={detectionsLoading}
+                error={detectionsError}
+                onRetry={retryDetections}
+              />
+            </ErrorBoundary>
           </CardContent>
         </Card>
       </div>
@@ -176,8 +201,7 @@ const Index = () => {
         open={modalOpen}
         onOpenChange={setModalOpen}
       />
-      </div>
-    </ErrorBoundary>
+    </div>
   );
 };
 
