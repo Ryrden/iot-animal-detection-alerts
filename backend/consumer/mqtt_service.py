@@ -31,8 +31,8 @@ def get_or_create_camera(session: Session, cam_ip: str):
     return camera
 
 
-def create_image(session: Session, image_url_raw: str):
-    image = Image(image_url_raw=image_url_raw)
+def create_image(session: Session, image_url_raw: str, image_id:str):
+    image = Image(image_url_raw=image_url_raw, id=image_id)
     session.add(image)
     session.commit()
     print(f"🖼️ Image inserida: {image.id}")
@@ -67,11 +67,15 @@ def on_message(client, userdata, msg):
 
         # --- Image ---
         image_url_raw = payload.get("image_url_raw", "")
-        image = create_image(session, image_url_raw=image_url_raw)
+        image_id = payload.get("frame_id", "")
+        image = create_image(session, image_url_raw=image_url_raw, image_id=image_id)
 
         # --- Capture ---
         timestamp = payload.get("timestamp", datetime.utcnow().isoformat())
         create_capture(session, camera=camera, image=image, timestamp=timestamp)
+
+
+        # TODO -> Reprocessamento em caso de falha (Não tirar do tópico caso o objeto não seja inserido por completo || jogar em um tópico de reprocess)
 
     except Exception as e:
         print("⚠️ Erro ao processar mensagem MQTT:", e)

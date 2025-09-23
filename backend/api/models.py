@@ -3,7 +3,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 import uuid
 from db import Base
-from sqlalchemy.orm import relationship
+
 
 class User(Base):
     __tablename__ = "users"
@@ -11,15 +11,17 @@ class User(Base):
     username = Column(String, unique=True, nullable=False)
     password_hash = Column(String, nullable=False)
 
+
 class Camera(Base):
     __tablename__ = "camera"
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     ip = Column(Text, nullable=False)
     code = Column(Text, nullable=True)
 
+
 class Image(Base):
     __tablename__ = "image"
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(Text, primary_key=True)
     image_url_raw = Column(Text, nullable=False)
     image_url_processed = Column(Text)
     description = Column(Text)
@@ -35,7 +37,7 @@ class Capture(Base):
     __tablename__ = "capture"
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     camera_id = Column(UUID(as_uuid=True), ForeignKey("camera.id", ondelete="SET NULL"))
-    image_id = Column(UUID(as_uuid=True), ForeignKey("image.id", ondelete="CASCADE"), nullable=False)
+    image_id = Column(Text, ForeignKey("image.id", ondelete="CASCADE"), unique=True, nullable=False)
     captured_at = Column(TIMESTAMP(timezone=True), nullable=False)
     weather = Column(Text)
     location = Column(Text)
@@ -50,9 +52,9 @@ class Detection(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     species_label = Column(Text, ForeignKey("species.label", ondelete="SET NULL"))
     capture_id = Column(UUID(as_uuid=True), ForeignKey("capture.id", ondelete="CASCADE"), nullable=False)
-    image_id = Column(UUID(as_uuid=True), ForeignKey("image.id", ondelete="SET NULL"))
+    image_id = Column(Text, ForeignKey("image.id", ondelete="SET NULL"))
     confidence = Column(Float, nullable=False)
-    bbox = Column(Text)  # simplificado
+    bbox = Column(Text)  # simplified
 
     capture = relationship("Capture", back_populates="detections", lazy="joined")
     image = relationship("Image", lazy="joined")
