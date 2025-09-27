@@ -4,9 +4,9 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- Inserts na tabela camera
 -- ========================
 INSERT INTO camera (id, ip, code) VALUES
-(1, '192.168.0.101', 'CAM001'),
-(2, '192.168.0.102', 'CAM002'),
-(3, '192.168.0.103', 'CAM003');
+(gen_random_uuid(), '192.168.0.101', 'CAM001'),
+(gen_random_uuid(), '192.168.0.102', 'CAM002'),
+(gen_random_uuid(), '192.168.0.103', 'CAM003');
 
 -- ========================
 -- Inserts na tabela image

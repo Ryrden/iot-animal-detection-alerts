@@ -10,7 +10,8 @@ from uuid import uuid4
 from db import SessionLocal, engine, Base
 from models import Camera, Image, Capture
 
-MQTT_BROKER = os.getenv("MQTT_BROKER", "andromeda.lasdpc.icmc.usp.br")
+MQTT_BROKER = os.getenv("MQTT_BROKER", "mqtt-broker")
+# MQTT_BROKER = os.getenv("MQTT_BROKER", "andromeda.lasdpc.icmc.usp.br")
 MQTT_PORT = int(os.getenv("MQTT_PORT", 5273))
 MQTT_TOPIC = os.getenv("MQTT_TOPIC", "icmc/fauna/detections")
 
