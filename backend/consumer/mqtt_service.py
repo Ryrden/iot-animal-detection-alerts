@@ -3,6 +3,7 @@ import json
 import time
 from datetime import datetime
 import paho.mqtt.client as mqtt
+import paho.mqtt.publish as publish
 from sqlalchemy.orm import Session
 from uuid import uuid4
 
@@ -77,6 +78,9 @@ def on_message(client, userdata, msg):
 
 
         # TODO -> Reprocessamento em caso de falha (Não tirar do tópico caso o objeto não seja inserido por completo || jogar em um tópico de reprocess)
+
+        # Publish to Notifications topic 
+        publish.single("icmc/fauna/notifications", json.dumps(payload), hostname=MQTT_BROKER, port=MQTT_PORT)
 
     except Exception as e:
         print("⚠️ Erro ao processar mensagem MQTT:", e)

@@ -1,5 +1,7 @@
+boto3
 paho-mqtt
 sqlalchemy
 psycopg2-binary
 python-dotenv
 prometheus-fastapi-instrumentator
+python-telegram-bot
