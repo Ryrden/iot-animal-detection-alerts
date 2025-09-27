@@ -2,9 +2,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from router import auth_router, metrics_router, detection_router
-
-# Import the mqtt_service module
-from service.mqtt_service import init_mqtt
+from prometheus_fastapi_instrumentator import Instrumentator
 
 app = FastAPI()
 
@@ -29,11 +27,7 @@ import logging
 logger = logging.getLogger("mqtt_service")
 logger.setLevel(logging.INFO)
 
-@app.on_event("startup")
-async def startup_event():
-    logger.info("✅ Cliente MQTT iniciado")
-    print("let's call init_mqtt()")
-    init_mqtt()
+Instrumentator().instrument(app).expose(app)
 
 @app.get("/test")
 def root():
