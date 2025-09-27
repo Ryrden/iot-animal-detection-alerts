@@ -64,6 +64,19 @@ services:
       - mqtt-broker
       - prometheus
 
+  timescaledb-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter
+    container_name: timescaledb-exporter
+    environment:
+      DATA_SOURCE_URI: "timescaledb:5432/postgres?sslmode=disable"
+      DATA_SOURCE_USER: postgres
+      DATA_SOURCE_PASS: postgres
+    ports:
+      - "9187:9187"
+    depends_on:
+      - timescaledb
+      - prometheus
+
   backend:
     container_name: icmc-animais-backend
     image: icmc-animais-backend

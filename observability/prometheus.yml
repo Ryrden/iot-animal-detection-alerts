@@ -16,3 +16,8 @@ scrape_configs:
    scrape_interval: 5s
    static_configs:
     - targets: ['backend:3333']
+ - job_name: timescaledb
+   static_configs:
+    - targets: ["timescaledb-exporter:9187"]
+      labels:
+        group: 'timescaledb'
