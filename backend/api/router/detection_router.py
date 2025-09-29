@@ -5,9 +5,7 @@ from service.auth_service import authenticate
 from sqlalchemy.orm import Session
 from typing import Optional
 
-from schemas import DetectionListResponse, Detection
-from queries.detection_queries import get_detections
-from service.auth_service import authenticate
+from schemas import DetectionListResponse, DetectionDetails
 
 router = APIRouter(prefix="/detections", tags=["Detections"])
 
@@ -18,7 +16,7 @@ def get_db():
     finally:
         db.close()
 
-@router.get("/", response_model=DetectionListResponse)
+@router.get("", response_model=DetectionListResponse)
 async def detections(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1),
@@ -30,4 +28,12 @@ async def detections(
 ):
     skip = (page - 1) * limit
     return detection_service.fetch_detections(db, skip=skip, limit=limit, page=page, limit_per_page=limit, species=species, from_=from_, to=to)
+
+@router.get("/{detection_id}", response_model=DetectionDetails)
+async def get_detection_by_id(
+    detection_id: str,
+    db=Depends(get_db),
+    user=Depends(authenticate),
+):
+    return detection_service.fetch_detection_by_id(db, detection_id)
 

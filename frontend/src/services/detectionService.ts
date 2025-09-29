@@ -1,7 +1,8 @@
 import { api } from "./api";
-import { Detection, DetectionListResponse } from "./types";
+import { DetectionDetails, DetectionListResponse } from "./types";
 
 export const detectionService = {
+  // Lista otimizada - retorna apenas dados essenciais
   async getDetections(params?: {
     page?: number;
     limit?: number;
@@ -15,7 +16,8 @@ export const detectionService = {
     return response.data;
   },
 
-  async getDetectionById(id: string): Promise<Detection> {
+  // Detalhes completos - incluindo clima
+  async getDetectionById(id: string): Promise<DetectionDetails> {
     const response = await api.get(`/detections/${id}`);
     return response.data;
   },

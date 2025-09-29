@@ -4,15 +4,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, aliased
 from models import Detection, Capture, Camera, Image
 
-def get_detections(db: Session, skip=0, limit=50, species=None, from_dt=None, to_dt=None):
+def get_detections_with_count(db: Session, skip=0, limit=50, species=None, from_dt=None, to_dt=None):
     capture_alias = aliased(Capture)
 
-    query = db.query(Detection).options(
-        joinedload(Detection.capture).joinedload(Capture.camera),
-        joinedload(Detection.image)
-    ).join(capture_alias, Detection.capture_id == capture_alias.id)
-    print(f"Especie: {species}")
-
+    query = db.query(Detection).join(capture_alias, Detection.capture_id == capture_alias.id)
+    
     if species:
         query = query.filter(Detection.species_label == species)
     if from_dt:
@@ -20,4 +16,17 @@ def get_detections(db: Session, skip=0, limit=50, species=None, from_dt=None, to
     if to_dt:
         query = query.filter(capture_alias.captured_at <= to_dt)
 
-    return query.order_by(capture_alias.captured_at.desc()).offset(skip).limit(limit).all()
+    total_count = query.count()
+    
+    detections = query.options(
+        joinedload(Detection.capture).joinedload(Capture.camera),
+        joinedload(Detection.image)
+    ).order_by(capture_alias.captured_at.desc()).offset(skip).limit(limit).all()
+
+    return detections, total_count
+
+def get_detection_by_id(db: Session, detection_id: str):
+    return db.query(Detection).options(
+        joinedload(Detection.capture).joinedload(Capture.camera),
+        joinedload(Detection.image)
+    ).filter(Detection.id == detection_id).first()

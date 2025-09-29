@@ -17,12 +17,12 @@ import {
 import { useDetections } from "@/hooks/useDetections";
 import { useMetrics } from "@/hooks/useMetrics";
 import { useAuth } from "@/hooks/useAuth";
-import { Detection } from "@/services/types";
-import { Camera, Clock, Eye, TrendingUp, LogOut, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { DetectionSummary, DetectionDetails } from "@/services/types";
+import { Camera, Clock, Eye, TrendingUp, LogOut, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
 
 const Index = () => {
-  const [selectedDetection, setSelectedDetection] = useState<Detection | null>(
+  const [selectedDetection, setSelectedDetection] = useState<DetectionDetails | null>(
     null
   );
   const [modalOpen, setModalOpen] = useState(false);
@@ -35,9 +35,13 @@ const Index = () => {
 
   const {
     detections,
+    currentDetection,
     loading: detectionsLoading,
+    loadingDetails: loadingDetectionDetails,
     error: detectionsError,
     retry: retryDetections,
+    fetchDetections,
+    fetchDetectionById,
   } = useDetections();
 
   const {
@@ -49,10 +53,45 @@ const Index = () => {
     retry: metricsRetry,
   } = useMetrics();
 
-  const handleDetectionClick = (detection: Detection) => {
-    setSelectedDetection(detection);
+  const handleDetectionClick = async (detection: DetectionSummary) => {
     setModalOpen(true);
+    await fetchDetectionById(detection.id);
   };
+
+  const handleSearch = () => {
+    setPage(1);
+    fetchDetections({
+      page: 1,
+      limit,
+      species: selectedSpecies === "all" ? undefined : selectedSpecies,
+      searchTerm: searchTerm || undefined,
+    });
+  };
+
+  const handleSpeciesChange = (species: string) => {
+    setSelectedSpecies(species);
+    setPage(1);
+    fetchDetections({
+      page: 1,
+      limit,
+      species: species === "all" ? undefined : species,
+      searchTerm: searchTerm || undefined,
+    });
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    fetchDetections({
+      page: newPage,
+      limit,
+      species: selectedSpecies === "all" ? undefined : selectedSpecies,
+      searchTerm: searchTerm || undefined,
+    });
+  };
+
+  useEffect(() => {
+    fetchDetections({ page: 1, limit });
+  }, [fetchDetections]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -66,31 +105,33 @@ const Index = () => {
         
         {/* Transparent Header Overlay */}
         <header className="absolute top-0 left-0 right-0 z-10 bg-black/10 backdrop-blur-sm px-4 py-3">
-          <div className="container mx-auto flex justify-between items-center">
-            <div className="flex items-center space-x-4">
-              <h2 className="text-lg font-semibold text-white">Welcome, {user?.username}</h2>
-              <span className="text-sm text-white/80">
+          <div className="container mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+              <h2 className="text-base sm:text-lg font-semibold text-white">Welcome, {user?.username}</h2>
+              <span className="text-xs sm:text-sm text-white/80">
                 Session expires in: {formatTimeRemaining()}
               </span>
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={extendSession}
-                className="flex items-center space-x-2 bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm"
+                className="flex items-center gap-1 sm:gap-2 bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm px-2 sm:px-3"
               >
-                <RefreshCw size={16} />
-                <span>Extend Session</span>
+                <RefreshCw size={14} className="sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">Extend Session</span>
+                <span className="sm:hidden">Extend</span>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={logout}
-                className="flex items-center space-x-2 bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm"
+                className="flex items-center gap-1 sm:gap-2 bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm px-2 sm:px-3"
               >
-                <LogOut size={16} />
-                <span>Logout</span>
+                <LogOut size={14} className="sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">Logout</span>
+                <span className="sm:hidden">Exit</span>
               </Button>
             </div>
           </div>
@@ -195,15 +236,21 @@ const Index = () => {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col md:flex-row gap-4 mb-6">
-              <Input
-                placeholder="Buscar por espécie ou localização..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="flex-1"
-              />
+              <div className="flex gap-2 flex-1">
+                <Input
+                  placeholder="Buscar por espécie ou localização..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                  className="flex-1"
+                />
+                <Button onClick={handleSearch} variant="outline">
+                  Buscar
+                </Button>
+              </div>
               <Select
                 value={selectedSpecies}
-                onValueChange={setSelectedSpecies}
+                onValueChange={handleSpeciesChange}
               >
                 <SelectTrigger className="w-full md:w-48">
                   <SelectValue placeholder="Filtrar por espécie" />
@@ -217,7 +264,8 @@ const Index = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline">Exportar Dados</Button>
+              {/* NOTE: Não será implementado para o MVP */}
+              {/* <Button variant="outline">Exportar Dados</Button> */}
             </div>
 
             <ErrorBoundary>
@@ -229,14 +277,48 @@ const Index = () => {
                 onRetry={retryDetections}
               />
             </ErrorBoundary>
+
+            {/* Paginação */}
+            {detections && detections.totalPages > 1 && (
+              <div className="flex items-center justify-between mt-6">
+                <div className="text-sm text-muted-foreground">
+                  Página {detections.page} de {detections.totalPages} 
+                  ({detections.total} detecções no total)
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(page - 1)}
+                    disabled={page <= 1 || detectionsLoading}
+                  >
+                    <ChevronLeft size={16} />
+                    Anterior
+                  </Button>
+                  <span className="px-3 py-1 text-sm bg-muted rounded">
+                    {page}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(page + 1)}
+                    disabled={page >= (detections?.totalPages ?? 1) || detectionsLoading}
+                  >
+                    Próxima
+                    <ChevronRight size={16} />
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
       <DetectionModal
-        detection={selectedDetection}
+        detection={currentDetection}
         open={modalOpen}
         onOpenChange={setModalOpen}
+        loading={loadingDetectionDetails}
       />
     </div>
   );
