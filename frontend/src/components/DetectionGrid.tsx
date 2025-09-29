@@ -2,12 +2,12 @@ import { ErrorState } from "@/components/ErrorState";
 import { DetectionGridSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Detection } from "@/services/types";
+import { DetectionSummary } from "@/services/types";
 import { Calendar, Clock } from "lucide-react";
 
 interface DetectionGridProps {
-  detections: Detection[];
-  onDetectionClick: (detection: Detection) => void;
+  detections: DetectionSummary[];
+  onDetectionClick: (detection: DetectionSummary) => void;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;

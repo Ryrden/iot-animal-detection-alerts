@@ -13,101 +13,119 @@ import {
   Cloud,
   MapPin,
 } from "lucide-react";
-import { Detection } from "@/services/types";
+import { DetectionDetails } from "@/services/types";
+import { DetectionModalSkeleton } from "@/components/skeletons";
 
 interface DetectionModalProps {
-  detection: Detection | null;
+  detection: DetectionDetails | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  loading?: boolean;
 }
 
 export function DetectionModal({
   detection,
   open,
   onOpenChange,
+  loading = false,
 }: DetectionModalProps) {
-  if (!detection) return null;
-
-  const date = new Date(detection.timestamp);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            Detecção de {detection.species}
-            <Badge variant="secondary">
-              {(detection.confidence * 100).toFixed(1)}% confiança
-            </Badge>
+            {loading || !detection ? (
+              <>
+                <div className="w-32 h-6 bg-gray-200 rounded animate-pulse" />
+                <div className="w-20 h-6 bg-gray-200 rounded animate-pulse" />
+              </>
+            ) : (
+              <>
+                Detecção de {detection.species}
+                <Badge variant="secondary">
+                  {(detection.confidence * 100).toFixed(1)}% confiança
+                </Badge>
+              </>
+            )}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <img
-              src={detection.image}
-              alt={`Detecção de ${detection.species}`}
-              className="w-full rounded-lg shadow-card"
-            />
-          </div>
-
-          <div className="space-y-6">
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-forest">
-                Informações da Detecção
-              </h3>
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">
-                    {date.toLocaleDateString("pt-BR")}
-                  </span>
+        {loading || !detection ? (
+          <DetectionModalSkeleton />
+        ) : (
+          (() => {
+            const date = new Date(detection.timestamp);
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <img
+                    src={detection.image}
+                    alt={`Detecção de ${detection.species}`}
+                    className="w-full rounded-lg shadow-card"
+                  />
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">
-                    {date.toLocaleTimeString("pt-BR")}
-                  </span>
-                </div>
+                <div className="space-y-6">
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold text-forest">
+                      Informações da Detecção
+                    </h3>
 
-                <div className="flex items-center gap-3">
-                  <Camera className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{detection.camera}</span>
-                </div>
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">
+                          {date.toLocaleDateString("pt-BR")}
+                        </span>
+                      </div>
 
-                <div className="flex items-center gap-3">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">{detection.location}</span>
-                </div>
-              </div>
-            </div>
+                      <div className="flex items-center gap-3">
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">
+                          {date.toLocaleTimeString("pt-BR")}
+                        </span>
+                      </div>
 
-            {detection.weather && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-water">
-                  Condições Ambientais
-                </h3>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <Thermometer className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">
-                      {detection.weather.temperature}°C
-                    </span>
+                      <div className="flex items-center gap-3">
+                        <Camera className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">{detection.camera}</span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">{detection.location}</span>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <Cloud className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">
-                      {detection.weather.condition}
-                    </span>
-                  </div>
+                  {detection.weather && (
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold text-water">
+                        Condições Ambientais
+                      </h3>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <Thermometer className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">
+                            {detection.weather.temperature}°C
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <Cloud className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">
+                            {detection.weather.condition}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
-        </div>
+            );
+          })()
+        )}
       </DialogContent>
     </Dialog>
   );
