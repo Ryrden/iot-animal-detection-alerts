@@ -31,3 +31,23 @@ export interface DetectionListResponse {
   page: number;
   totalPages: number;
 }
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface User {
+  username: string;
+}
+
+export interface LoginResponse {
+  message: string;
+  username: string;
+}
+
+export interface AuthState {
+  user: User | null;
+  credentials: LoginRequest | null;
+  isAuthenticated: boolean;
+}
