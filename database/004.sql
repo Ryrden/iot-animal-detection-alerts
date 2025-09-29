@@ -12,9 +12,9 @@ INSERT INTO camera (id, ip, code) VALUES
 -- Inserts na tabela image
 -- ========================
 INSERT INTO image (id, image_url_raw, image_url_processed, description) VALUES
-(gen_random_uuid(), 'http://example.com/raw1.jpg', 'http://example.com/proc1.jpg', 'Foto de manhã em floresta'),
-(gen_random_uuid(), 'http://example.com/raw2.jpg', 'http://example.com/proc2.jpg', 'Foto à tarde em rio'),
-(gen_random_uuid(), 'http://example.com/raw3.jpg', NULL, 'Foto noturna');
+(gen_random_uuid(), 'https://picsum.photos/1280/720', 'https://picsum.photos/1280/720', 'Foto de manhã em floresta'),
+(gen_random_uuid(), 'https://picsum.photos/1280/720', 'https://picsum.photos/1280/720', 'Foto à tarde em rio'),
+(gen_random_uuid(), 'https://picsum.photos/1280/720', 'https://picsum.photos/1280/720', 'Foto noturna');
 
 -- ========================
 -- Inserts na tabela capture
