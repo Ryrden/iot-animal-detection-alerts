@@ -1,0 +1,42 @@
+version: '3'
+include:
+  - path: ./compose-observability.yml
+
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto
+    container_name: icmc-animais-mqtt-broker
+    ports:
+      - "5273:5273"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg17 
+    container_name: timescaledb
+    restart: always
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./database:/docker-entrypoint-initdb.d
+
+  minio:
+    image: minio/minio
+    container_name: minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - ./minio/data:/data
+    ports:
+      - "5373:9000"
+      - "9001:9001"
+    restart: unless-stopped
+    
