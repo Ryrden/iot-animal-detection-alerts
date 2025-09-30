@@ -7,7 +7,11 @@ WORKDIR /app
 COPY consumer/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Instalar supervisord
+RUN apt-get update && apt-get install -y supervisor && rm -rf /var/lib/apt/lists/*
+
 COPY consumer/ .
+COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Start the consumer
-CMD ["python", "-u", "mqtt_service.py"]
+CMD ["/usr/bin/supervisord"]
