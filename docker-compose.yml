@@ -1,4 +1,7 @@
 version: '3'
+include:
+  - path: ./compose-infra.yml
+  - path: ./compose-observability.yml
 
 services:
   web:
@@ -30,53 +33,6 @@ services:
       - mqtt-broker
       - timescaledb
 
-  grafana:
-    image: grafana/grafana-enterprise
-    container_name: grafana
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    depends_on:
-      - prometheus
-    volumes:
-      - ./observability/grafana/config:/etc/grafana/provisioning/dashboards
-      - ./observability/grafana/datasources:/etc/grafana/provisioning/datasources
-      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards
-  
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
-    volumes:
-      - "./observability/prometheus.yml:/etc/prometheus/prometheus.yml"
-    command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-    ports:
-      - "9090:9090"
-
-  mosquitto-exporter:
-    image: sapcc/mosquitto-exporter
-    ports:
-     - "9234:9234"
-    environment:
-      - "BROKER_ENDPOINT=tcp://mqtt-broker:5273"
-    restart: unless-stopped
-    depends_on:
-      - mqtt-broker
-      - prometheus
-
-  timescaledb-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter
-    container_name: timescaledb-exporter
-    environment:
-      DATA_SOURCE_URI: "timescaledb:5432/postgres?sslmode=disable"
-      DATA_SOURCE_USER: postgres
-      DATA_SOURCE_PASS: postgres
-    ports:
-      - "9187:9187"
-    depends_on:
-      - timescaledb
-      - prometheus
-
   backend:
     container_name: icmc-animais-backend
     image: icmc-animais-backend
@@ -97,41 +53,3 @@ services:
       MINIO_BUCKET: detections
     ports:
       - "3333:3333"
-
-  mqtt-broker:
-    image: eclipse-mosquitto
-    container_name: icmc-animais-mqtt-broker
-    ports:
-      - "5273:5273"
-    volumes:
-      - ./mosquitto/config:/mosquitto/config
-      - ./mosquitto/data:/mosquitto/data
-      - ./mosquitto/log:/mosquitto/log
-
-  timescaledb:
-    image: timescale/timescaledb:latest-pg17 
-    container_name: timescaledb
-    restart: always
-    environment:
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_USER: postgres
-      POSTGRES_DB: postgres
-    ports:
-      - "5432:5432"
-    volumes:
-      - ./database:/docker-entrypoint-initdb.d
-
-  minio:
-    image: minio/minio
-    container_name: minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes:
-      - ./minio/data:/data
-    ports:
-      - "5373:9000"
-      - "9001:9001"
-    restart: unless-stopped
-    
