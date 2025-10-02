@@ -12,7 +12,10 @@ from psycopg2.extras import RealDictCursor
 import bcrypt
 from minio import Minio
 from PIL import Image, ImageDraw, ImageFont
+from dotenv import load_dotenv
 import random
+
+load_dotenv()
 
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "localhost"),
@@ -30,6 +33,24 @@ MINIO_CONFIG = {
     "secure": False
 }
 
+def print_config_debug():
+    print("🔧 Configurações carregadas:")
+    print(f"   Diretório atual: {os.getcwd()}")
+    print(f"   DB_HOST: {DB_CONFIG['host']}")
+    print(f"   DB_PORT: {DB_CONFIG['port']}")
+    print(f"   MINIO_ENDPOINT: {MINIO_CONFIG['endpoint']}")
+    print(f"   MINIO_ROOT_USER: {MINIO_CONFIG['access_key']}")
+    print(f"   MINIO_ROOT_PASSWORD: {'*' * len(MINIO_CONFIG['secret_key']) if MINIO_CONFIG['secret_key'] else 'NÃO DEFINIDA'}")
+    print(f"   MINIO_BUCKET: {MINIO_CONFIG['bucket']}")
+    
+    # Verificar se arquivo .env existe
+    env_file = os.path.join(os.getcwd(), '.env')
+    if os.path.exists(env_file):
+        print(f"   📁 Arquivo .env encontrado: {env_file}")
+    else:
+        print(f"   ❌ Arquivo .env NÃO encontrado em: {env_file}")
+    print()
+
 class DatabaseSeeder:
     def __init__(self):
         self.conn = None
@@ -37,6 +58,8 @@ class DatabaseSeeder:
         self.setup_connections()
     
     def setup_connections(self):
+        print_config_debug()
+        
         try:
             self.conn = psycopg2.connect(**DB_CONFIG)
             self.conn.autocommit = True
@@ -407,7 +430,8 @@ def main():
         from PIL import Image
     except ImportError as e:
         print(f"Dependência faltando: {e}")
-        print("💡 Execute: pip install psycopg2-binary bcrypt minio pillow")
+        print("💡 Execute: pip install -r requirements.txt")
+        print("   ou: pip install psycopg2-binary bcrypt minio pillow python-dotenv")
         sys.exit(1)
     
     # Executar seed
