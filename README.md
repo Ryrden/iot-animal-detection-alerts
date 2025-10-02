@@ -1,30 +1,168 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/aJA2Ie-V)
-# Acesso à VM
+# Detecção de Animais + Geração de Alertas - IoT
 
-Abaixo, seguem informações de login e senha para que o grupo possa acessar a VM disponível para a realização do projeto.
+![Capa do Projeto](https://picsum.photos/1280/720?random=wildlife)
 
-**login: giotgrad03**
+> Sistema IoT completo para monitoramento de fauna, detecção automática de animais, armazenamento seguro de imagens, dashboard web interativo, sistema de alertas via Telegram e observabilidade com Grafana e Prometheus.
 
-**senha: Xa4xzVR4**
- 
-O acesso via SSH pode ser feito seguindo:
+## 📋 Índice
+
+- [Detecção de Animais + Geração de Alertas - IoT](#detecção-de-animais--geração-de-alertas---iot)
+  - [📋 Índice](#-índice)
+  - [🌿 Sobre o Projeto](#-sobre-o-projeto)
+    - [Acesso Web](#acesso-web)
+  - [🏗️ Arquitetura do Sistema](#️-arquitetura-do-sistema)
+  - [📋 Pré-requisitos](#-pré-requisitos)
+    - [Para Desenvolvimento Local](#para-desenvolvimento-local)
+  - [🚀 Como Executar o Projeto](#-como-executar-o-projeto)
+    - [1. Clone este repositório](#1-clone-este-repositório)
+    - [2. Configure as variáveis de ambiente](#2-configure-as-variáveis-de-ambiente)
+    - [3. Execute o sistema completo](#3-execute-o-sistema-completo)
+    - [5. Acesse os serviços](#5-acesse-os-serviços)
+    - [6. Login padrão](#6-login-padrão)
+  - [📁 Estrutura de Pastas](#-estrutura-de-pastas)
+  - [🌱 Seed de Dados (Desenvolvimento)](#-seed-de-dados-desenvolvimento)
+    - [O que o Seed Cria](#o-que-o-seed-cria)
+    - [Como Executar](#como-executar)
+
+## 🌿 Sobre o Projeto
+
+Este projeto foi desenvolvido para a disciplina **SSC0952 - Internet das Coisas** do ICMC-USP. Trata-se de um sistema completo de monitoramento de fauna que integra:
+
+- **ESP32** para captura de imagens em campo
+- **Raspberry Pi** com processamento de visão computacional (YOLO)
+- **Backend FastAPI** para APIs e gerenciamento de dados
+- **Frontend React** para visualização e análise
+- **Sistema de alertas** via Telegram
+- **Observabilidades** com Grafana e Prometheus
+
+### Acesso Web
+
+**URL Principal**: `http://andromeda.lasdpc.icmc.usp.br:5173`
+
+## 🏗️ Arquitetura do Sistema
+
+<!-- Adicionar arquitetura -->
+
+## 📋 Pré-requisitos
+
+### Para Desenvolvimento Local
+
+- **Docker** e **Docker Compose**
+- **Python 3.11+** (para o script de seed)
+
+## 🚀 Como Executar o Projeto
+
+### 1. Clone este repositório
 
 ```bash
-ssh <login>@cloudgrad.icmc.usp.br -p porta
+git clone https://github.com/ICMC-SSC0952-2025/projeto-ssc0952-grupo03.git
+cd projeto-ssc0952-grupo03
 ```
 
-Com esta VM, o Docker pode ser utilizado, junto da criação do projeto da disciplina. 
+### 2. Configure as variáveis de ambiente
 
-O login do seu grupo tem poder de root, de modo que vocês podem instalar e configurar o que precisam. O Docker já está configurado para uso e não precisa ser instalado. Em caso de qualquer dúvida ou dificuldade de acesso, consultar o professor da disciplina: jcezar@icmc.usp.br
+O arquivo `.env` deve estar configurado para desenvolvimento:
 
-# Mapeamento de Portas (Exemplo)	
+```env
+# Broker MQTT externo (ICMC)
+MQTT_BROKER=andromeda.lasdpc.icmc.usp.br
 
-| Local (VM)    | Remota (WWW) - Porta Web   |
-|---------------|----------------------------|
-| 5111          | 5111                       |
+# Configurações locais do MinIO
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=minioadmin123
 
-Consulte a porta-web correspondente ao seu grupo na planilha com informações do grupo lá no moodle.
+# Banco local
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+POSTGRES_DB=postgres
 
-# Acesso WEB	
-http://cloudgrad.icmc.usp.br:porta-web
+# Telegram (opcional)
+TELEGRAM_TOKEN=seu_token_do_bot
+CHAT_ID=seu_chat_id
+```
 
+### 3. Execute o sistema completo
+
+```bash
+docker compose up --build -d
+```
+
+### 5. Acesse os serviços
+
+| Serviço      | URL Local                  | URL Produção                             |
+| ------------ | -------------------------- | ---------------------------------------- |
+| **Frontend** | http://localhost:5173      | http://andromeda.lasdpc.icmc.usp.br:5173 |
+| **API Docs** | http://localhost:3333/docs | Interno                                  |
+| **Grafana**  | http://localhost:3000      | Interno                                  |
+| **MinIO**    | http://localhost:9001      | Interno                                  |
+
+### 6. Login padrão
+
+- **Usuário**: `admin`
+- **Senha**: `admin`
+
+## 📁 Estrutura de Pastas
+
+```text
+projeto-ssc0952-grupo03/
+├── 📁 backend/
+│   ├── 🚀 api/                    # Backend FastAPI
+│   │   ├── router/               # Endpoints da API
+│   │   │   ├── auth_router.py    # Autenticação
+│   │   │   ├── detection_router.py # Detecções
+│   │   │   ├── image_router.py   # Servir imagens
+│   │   │   └── metrics_router.py # Métricas
+│   │   ├── service/              # Lógica de negócio
+│   │   ├── queries/              # Consultas ao banco
+│   │   ├── models.py             # Modelos de dados
+│   │   └── main.py               # Aplicação principal
+│   └── 📡 consumer/               # Serviço consumer MQTT
+│       ├── mqtt_service.py       # Processamento MQTT
+│       └── models.py             # Modelos do consumer
+├── 🎨 frontend/                   # Frontend React + TypeScript
+│   ├── src/
+│   │   ├── components/           # Componentes React
+│   │   ├── pages/               # Páginas da aplicação
+│   │   ├── services/            # Chamadas à API
+│   │   └── lib/                 # Utilitários (imageUtils.ts)
+├── 🗄️ database/                   # Scripts SQL de inicialização
+│   ├── 001.sql                  # Criação de tabelas
+│   ├── 002.sql                  # Tabela de usuários
+│   └── 003.sql                  # Inserção de usuário admin
+├── 🤖 esp32/                      # Código do ESP32 (PlatformIO)
+├── 🔬 raspberry_analytics/        # Processamento YOLO
+│   ├── main.py                  # Script principal
+│   └── yolo_object_detection_rtsp.py
+├── 🏗️ infra/                      # Configurações de infraestrutura
+├── 📊 observability/              # Grafana/Prometheus
+│   ├── grafana/dashboards/      # Dashboards customizados
+│   └── prometheus.yml           # Configuração de métricas
+├── 🐳 docker-compose.yml          # Orquestração dos serviços
+└── 🌱 seed.py                     # Script de populacão de dados
+```
+
+## 🌱 Seed de Dados (Desenvolvimento)
+
+> ⚠️ **Importante**: Execute o seed apenas em desenvolvimento local. Em produção, os dados vêm dos sensores IoT reais.
+
+### O que o Seed Cria
+
+| Tipo             | Quantidade | Exemplo                               |
+| ---------------- | ---------- | ------------------------------------- |
+| 👥 **Usuários**  | 2          | admin/admin, operator/operator123    |
+| 🐾 **Espécies**  | 4          | jaguar, capybara, toucan, anteater    |
+| 📹 **Câmeras**   | 4          | CAM001 (192.168.1.101)                |
+| 🔍 **Detecções** | 6          | Últimas 12 horas, 78%-95% confiança   |
+| 🖼️ **Imagens**   | 6          | Arquivos JPEG reais com visualizações |
+
+### Como Executar
+
+```bash
+# 1. Certifique-se que o sistema está rodando
+docker compose up -d
+
+pip install -r ./requirements.txt
+
+# 3. Executar seed
+python seed.py
+```
