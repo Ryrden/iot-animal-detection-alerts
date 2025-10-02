@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { DetectionDetails } from "@/services/types";
 import { DetectionModalSkeleton } from "@/components/skeletons";
+import { buildImageUrl } from "@/lib/imageUtils";
 
 interface DetectionModalProps {
   detection: DetectionDetails | null;
@@ -60,7 +61,7 @@ export function DetectionModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <img
-                    src={detection.image}
+                    src={buildImageUrl(detection.image) || '/placeholder.svg'}
                     alt={`Detecção de ${detection.species}`}
                     className="w-full rounded-lg shadow-card"
                   />
