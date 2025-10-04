@@ -53,16 +53,16 @@ def create_capture(session: Session, camera: Camera, image: Image, timestamp: st
 def get_or_create_species(session: Session, label:str):
     species = session.query(Species).filter_by(label=label).first()
     if not species:
-        species = Species(label=label, name=label)
+        species = Species(label=label)
         session.add(species)
         session.commit()
         print(f"🦋 Nova espécie inserida: {species.label}")
     return species
 
 
-def create_detection(session: Session, species:Species, capture: Capture, image: Image, confidence:float, bbox:list[float]):
+def create_detection(session: Session, species:Species, capture: Capture, confidence:float, bbox:list[float]):
     bbox_string = f"({bbox[0]}, {bbox[1]}), ({bbox[2]}, {bbox[3]})"
-    detection = Detection(species_label=species.label, capture_id=capture.id, image_id=image.id, confidence=confidence, bbox=bbox_string)
+    detection = Detection(species_label=species.label, capture_id=capture.id, confidence=confidence, bbox=bbox_string)
     session.add(detection)
     session.commit()
     print(f"📦 Detection inserida: {detection.id}")
@@ -105,7 +105,7 @@ def on_message(client, userdata, msg):
                 # --- Detection ---
                 confidence = obj.get("confidence")
                 bbox = obj.get("bbox")
-                create_detection(session, species=species, capture=capture, image=image, confidence=confidence, bbox=bbox)
+                create_detection(session, species=species, capture=capture, confidence=confidence, bbox=bbox)
 
         # TODO -> Reprocessamento em caso de falha (Não tirar do tópico caso o objeto não seja inserido por completo || jogar em um tópico de reprocess)
 

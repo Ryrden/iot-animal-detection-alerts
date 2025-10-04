@@ -33,7 +33,6 @@ CREATE TABLE capture (
 -- Species table
 CREATE TABLE species (
     label TEXT PRIMARY KEY,
-    name  TEXT NOT NULL
 );
 
 -- Detection table

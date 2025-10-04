@@ -30,14 +30,14 @@ INSERT INTO capture (id, camera_id, image_id, captured_at, weather, location) VA
 -- Inserts na tabela species
 -- ========================
 INSERT INTO species (label, name) VALUES
-('lion', 'Leão'),
-('tiger', 'Tigre'),
-('bear', 'Urso');
+('lion'),
+('tiger'),
+('bear');
 
 -- ========================
 -- Inserts na tabela detection
 -- ========================
-INSERT INTO detection (id, species_label, capture_id, image_id, confidence, bbox) VALUES
-(gen_random_uuid(), 'lion', (SELECT id FROM capture LIMIT 1 OFFSET 0), (SELECT id FROM image LIMIT 1 OFFSET 0), 0.95, '(10,10),(50,50)'),
-(gen_random_uuid(), 'tiger', (SELECT id FROM capture LIMIT 1 OFFSET 1), NULL, 0.89, '(15,15),(60,60)'),
-(gen_random_uuid(), 'bear', (SELECT id FROM capture LIMIT 1 OFFSET 2), (SELECT id FROM image LIMIT 1 OFFSET 2), 0.76, '(20,20),(70,70)');
+INSERT INTO detection (id, species_label, capture_id, confidence, bbox) VALUES
+(gen_random_uuid(), 'lion', (SELECT id FROM capture LIMIT 1 OFFSET 0), 0.95, '(10,10),(50,50)'),
+(gen_random_uuid(), 'tiger', (SELECT id FROM capture LIMIT 1 OFFSET 1), 0.89, '(15,15),(60,60)'),
+(gen_random_uuid(), 'bear', (SELECT id FROM capture LIMIT 1 OFFSET 2), 0.76, '(20,20),(70,70)');
