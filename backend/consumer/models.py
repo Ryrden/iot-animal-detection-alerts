@@ -21,7 +21,7 @@ class Camera(Base):
 
 class Image(Base):
     __tablename__ = "image"
-    id = Column(Text, primary_key=True)
+    id = Column(Text, primary_key=True, default=uuid.uuid4)
     image_url_raw = Column(Text, nullable=False)
     image_url_processed = Column(Text)
     description = Column(Text)
@@ -30,14 +30,12 @@ class Image(Base):
 class Species(Base):
     __tablename__ = "species"
     label = Column(Text, primary_key=True)
-    name = Column(Text, nullable=True)
-
 
 class Capture(Base):
     __tablename__ = "capture"
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     camera_id = Column(UUID(as_uuid=True), ForeignKey("camera.id", ondelete="SET NULL"))
-    image_id = Column(Text, ForeignKey("image.id", ondelete="CASCADE"), unique=True, nullable=False)
+    image_id = Column(UUID, ForeignKey("image.id", ondelete="CASCADE"), unique=True, nullable=False)
     captured_at = Column(TIMESTAMP(timezone=True), nullable=False)
     weather = Column(Text)
     location = Column(Text)
@@ -52,10 +50,8 @@ class Detection(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     species_label = Column(Text, ForeignKey("species.label", ondelete="SET NULL"))
     capture_id = Column(UUID(as_uuid=True), ForeignKey("capture.id", ondelete="CASCADE"), nullable=False)
-    image_id = Column(Text, ForeignKey("image.id", ondelete="SET NULL"))
     confidence = Column(Float, nullable=False)
     bbox = Column(Text)  # simplified
 
     capture = relationship("Capture", back_populates="detections", lazy="joined")
-    image = relationship("Image", lazy="joined")
     species = relationship("Species", lazy="joined")

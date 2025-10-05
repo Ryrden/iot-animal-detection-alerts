@@ -8,70 +8,89 @@ from minio import Minio
 from datetime import datetime
 import uuid
 import io
+import os
+from image_processing import face_detection_blur, annotate_image
 
+MODEL = "yolov8m.pt"
+SOURCE = os.getenv("VIDEO_SOURCE", "")
+RESOLUTION = "640x480"
+INTERVAL = 2.0
 
+MQTT_BROKER = os.getenv("MQTT_BROKER", "mqtt-broker")
+MQTT_PORT = int(os.getenv("MQTT_PORT", 5273))
+MQTT_TOPIC = os.getenv("MQTT_TOPIC", "icmc/fauna/detections")
 
-def parse_args():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--model", type=str, default="yolov8n.pt", help="YOLO model path")
-    parser.add_argument("--source", type=str, required=True, help="RTSP or HTTP stream URL")
-    parser.add_argument("--resolution", type=str, default="640x480", help="Resolution as WIDTHxHEIGHT")
-    parser.add_argument("--interval", type=float, default=1.0, help="Seconds between detections")
-    parser.add_argument("--mqtt_broker", type=str, default="andromeda.lasdpc.icmc.usp.br", help="MQTT broker hostname or IP")
-    parser.add_argument("--mqtt_topic", type=str, default="icmc/fauna/detections", help="MQTT topic to publish metadata")
-    parser.add_argument("--mqtt_port", type=int, default=5273, help="MQTT broker port")
-    parser.add_argument("--minio_endpoint", type=str, default="andromeda.lasdpc.icmc.usp.br:5373")
-    parser.add_argument("--minio_user", type=str, default="minio")
-    parser.add_argument("--minio_pass", type=str, default="minio_123")
-    parser.add_argument("--bucket", type=str, default="detections")
-    return parser.parse_args()
+MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "minio:9000")
+MINIO_ROOT_USER = os.getenv("MINIO_ROOT_USER", "minioadmin")
+MINIO_ROOT_PASSWORD = os.getenv("MINIO_ROOT_PASSWORD", "minioadmin123")
+MINIO_BUCKET = os.getenv("MINIO_BUCKET", "detections")
+
 
 def main():
-    args = parse_args()
-    model = YOLO(args.model)
-    print('ARGS:::::')
-    print(args)
-    width, height = map(int, args.resolution.split("x"))
+    animal_classes = ["bird", "cat", "dog", "horse", "sheep", 
+                  "cow", "elephant", "bear", "zebra", "giraffe"]
+
+    model = YOLO(MODEL)
+    width, height = map(int, RESOLUTION.split("x"))
+    
     print("I'll try to open the videosource")
-    cap = cv2.VideoCapture(args.source)
+    cap = cv2.VideoCapture(SOURCE)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
 
     if not cap.isOpened():
-        print(f"❌ Could not open video source: {args.source}")
+        print(f"❌ Could not open video source: {SOURCE}")
         return
     print("Starting minio client")
     
     # MinIO client
     minio_client = Minio(
-        args.minio_endpoint,
-        access_key=args.minio_user,
-        secret_key=args.minio_pass,
+        MINIO_ENDPOINT,
+        access_key=MINIO_ROOT_USER,
+        secret_key=MINIO_ROOT_PASSWORD,
         secure=False,
     )
     print('MinIO client criado')
-    print('args.bucket', args.bucket)
-    print('bucket.exist?', minio_client.bucket_exists(args.bucket))
-    if not minio_client.bucket_exists(args.bucket):
-        minio_client.make_bucket(args.bucket)
+    print('MINIO_BUCKET', MINIO_BUCKET)
+    print('bucket.exist?', minio_client.bucket_exists(MINIO_BUCKET))
+    if not minio_client.bucket_exists(MINIO_BUCKET):
+        minio_client.make_bucket(MINIO_BUCKET)
 
-    print(f"✅ Running detection on source: {args.source}")
+    print(f"✅ Running detection on source: {SOURCE}")
     last_time = 0
 
     while True:
         ret, frame = cap.read()
+        
         if not ret:
             print("⚠️ Frame grab failed, exiting...")
             break
 
         current_time = time.time()
-        if current_time - last_time >= args.interval:
+        if current_time - last_time >= INTERVAL:
             last_time = current_time
 
             results = model(frame)
+            
             if results[0].boxes.shape[0] > 0:
-                annotated = results[0].plot()
+                # Prepare detection metadata
+                detections = []
+                for box in results[0].boxes:
+                    label = results[0].names[int(box.cls)]
+                    if label in animal_classes:
+                        conf = float(box.conf)
+                        bbox = box.xyxy.tolist()[0]
+                        detections.append({
+                            "label": label,
+                            "confidence": conf,
+                            "bbox": bbox
+                        })
+                if len(detections) == 0:
+                    print("ℹ️ No detections, skipping upload")
+                    continue
 
+                annotated = annotate_image(frame, detections)
+                
                 # Generate frame_id
                 frame_id = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ") + "_" + str(uuid.uuid4())[:8]
                 file_name = f"{frame_id}.jpg"
@@ -81,26 +100,19 @@ def main():
                 image_bytes = buffer.tobytes()
                 data_stream = io.BytesIO(image_bytes)
 
+                processed_stream = face_detection_blur(data_stream)
+                length = processed_stream.getbuffer().nbytes
+
                 minio_client.put_object(
-                    args.bucket,
+                    MINIO_BUCKET,
                     file_name,
-                    data=data_stream,
-                    length=len(image_bytes),
+                    data=processed_stream,
+                    length=length,
                     content_type="image/jpeg",
                 )
-                print(f"📤 Uploaded {file_name} to MinIO bucket '{args.bucket}'")
+                print(f"📤 Uploaded {file_name} to MinIO bucket '{MINIO_BUCKET}'")
 
-                # Prepare detection metadata
-                detections = []
-                for box in results[0].boxes:
-                    label = results[0].names[int(box.cls)]
-                    conf = float(box.conf)
-                    bbox = box.xyxy.tolist()[0]
-                    detections.append({
-                        "label": label,
-                        "confidence": conf,
-                        "bbox": bbox
-                    })
+                
 
                 payload = {
                     "frame_id": frame_id,
@@ -109,12 +121,13 @@ def main():
                     "cam_ip": "10.0.2.17",   # temporary, gotta get it from ESP32
                     "cam_id": 1,
                     "code": 0, # may be removed
-                    "image_url_raw": f"/images/{frame_id}"   
+                    "image_url_raw": f"{file_name}"   
                 }
-
+                
+                
                 # Publish to MQTT
-                publish.single(args.mqtt_topic, json.dumps(payload), hostname=args.mqtt_broker, port=args.mqtt_port)
-                print(f"📡 Published detection metadata to {args.mqtt_topic}")
+                publish.single(MQTT_TOPIC, json.dumps(payload), hostname=MQTT_BROKER, port=MQTT_PORT)
+                print(f"📡 Published detection metadata to {MQTT_TOPIC}")
             else:
                 print("ℹ️ No detections, skipping upload")
 

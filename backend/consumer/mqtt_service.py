@@ -3,13 +3,13 @@ import json
 import time
 from datetime import datetime
 import paho.mqtt.client as mqtt
-import paho.mqtt.publish as publish
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 from uuid import uuid4
 
 # Import your models and DB session
 from db import SessionLocal, engine, Base
-from models import Camera, Image, Capture
+from models import Camera, Image, Capture, Detection, Species
 
 MQTT_BROKER = os.getenv("MQTT_BROKER", "mqtt-broker")
 # MQTT_BROKER = os.getenv("MQTT_BROKER", "andromeda.lasdpc.icmc.usp.br")
@@ -33,8 +33,8 @@ def get_or_create_camera(session: Session, cam_ip: str):
     return camera
 
 
-def create_image(session: Session, image_url_raw: str, image_id:str):
-    image = Image(image_url_raw=image_url_raw, id=image_id)
+def create_image(session: Session, image_url_raw: str):
+    image = Image(image_url_raw=image_url_raw)
     session.add(image)
     session.commit()
     print(f"🖼️ Image inserida: {image.id}")
@@ -48,6 +48,25 @@ def create_capture(session: Session, camera: Camera, image: Image, timestamp: st
     session.commit()
     print(f"📦 Capture inserida: {capture.id}")
     return capture
+
+
+def get_or_create_species(session: Session, label:str):
+    species = session.query(Species).filter_by(label=label).first()
+    if not species:
+        species = Species(label=label)
+        session.add(species)
+        session.commit()
+        print(f"🦋 Nova espécie inserida: {species.label}")
+    return species
+
+
+def create_detection(session: Session, species:Species, capture: Capture, confidence:float, bbox:list[float]):
+    bbox_string = f"({bbox[0]}, {bbox[1]}), ({bbox[2]}, {bbox[3]})"
+    detection = Detection(species_label=species.label, capture_id=capture.id, confidence=confidence, bbox=bbox_string)
+    session.add(detection)
+    session.commit()
+    print(f"📦 Detection inserida: {detection.id}")
+    return detection
 
 
 def on_connect(client, userdata, flags, rc):
@@ -69,19 +88,35 @@ def on_message(client, userdata, msg):
 
         # --- Image ---
         image_url_raw = payload.get("image_url_raw", "")
-        image_id = payload.get("frame_id", "")
-        image = create_image(session, image_url_raw=image_url_raw, image_id=image_id)
+        image = create_image(session, image_url_raw=image_url_raw)
 
         # --- Capture ---
         timestamp = payload.get("timestamp", datetime.utcnow().isoformat())
-        create_capture(session, camera=camera, image=image, timestamp=timestamp)
+        capture = create_capture(session, camera=camera, image=image, timestamp=timestamp)
 
+        detections = payload.get("objects",[])
+        
+        for obj in detections:
+            # --- Species ---
+            label = obj.get("label")
+            if label != "person":
+                species = get_or_create_species(session, label=label)   
+
+                # --- Detection ---
+                confidence = obj.get("confidence")
+                bbox = obj.get("bbox")
+                create_detection(session, species=species, capture=capture, confidence=confidence, bbox=bbox)
 
         # TODO -> Reprocessamento em caso de falha (Não tirar do tópico caso o objeto não seja inserido por completo || jogar em um tópico de reprocess)
 
         # Publish to Notifications topic 
-        publish.single("icmc/fauna/notifications", json.dumps(payload), hostname=MQTT_BROKER, port=MQTT_PORT)
+        client.publish("icmc/fauna/notifications", json.dumps(payload), 2)
 
+    except json.JSONDecodeError as e:
+        print("⚠️ Erro ao decodificar JSON do payload")
+    except SQLAlchemyError as e:
+        print("⚠️ Erro de banco de dados:", e)
+        session.rollback()
     except Exception as e:
         print("⚠️ Erro ao processar mensagem MQTT:", e)
         session.rollback()
