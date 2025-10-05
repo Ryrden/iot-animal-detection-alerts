@@ -65,7 +65,7 @@ services:
     container_name: icmc-animais-analytics
     build:
       dockerfile: ./raspberry_analytics/Dockerfile
-    restart: on-failure
+    restart: unless-stopped
     depends_on:
       - mqtt-broker
       - minio
