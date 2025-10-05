@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from router import auth_router, metrics_router, detection_router
+from router import auth_router, metrics_router, detection_router, image_router
 from prometheus_fastapi_instrumentator import Instrumentator
 
 app = FastAPI()
@@ -21,6 +21,7 @@ load_dotenv()
 app.include_router(auth_router.router)
 app.include_router(metrics_router.router)
 app.include_router(detection_router.router)
+app.include_router(image_router.router)
 
 # Initialize MQTT consumer when FastAPI starts
 import logging

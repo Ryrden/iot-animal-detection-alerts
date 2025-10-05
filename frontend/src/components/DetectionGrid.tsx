@@ -3,6 +3,7 @@ import { DetectionGridSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { DetectionSummary } from "@/services/types";
+import { buildImageUrl } from "@/lib/imageUtils";
 import { Calendar, Clock } from "lucide-react";
 
 interface DetectionGridProps {
@@ -59,7 +60,7 @@ export function DetectionGrid({
             <CardContent className="p-4">
               <div className="space-y-3">
                 <img
-                  src={detection.image}
+                  src={buildImageUrl(detection.image) || '/placeholder.svg'}
                   alt={`Detecção de ${detection.species}`}
                   className="w-full h-40 object-cover rounded-lg"
                 />
