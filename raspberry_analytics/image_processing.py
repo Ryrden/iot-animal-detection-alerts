@@ -2,12 +2,12 @@ from ultralytics import YOLO
 from PIL import Image, ImageFilter
 import io
 import numpy as np
+import random
+import cv2
 
 model = YOLO("yolov8m-face.pt") 
 
-def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.5):
-    data_stream.seek(0)
-    
+def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.5):    
     img_open = Image.open(data_stream).convert("RGB")
     np_image = np.array(img_open)
 
@@ -30,3 +30,32 @@ def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.5):
     output_stream.seek(0)
 
     return output_stream
+
+
+def annotate_image(frame, detections):
+    annotated = frame.copy()
+
+    colors = {}
+
+    for det in detections:
+        label = det["label"]
+        conf = det["confidence"]
+        x1, y1, x2, y2 = map(int, det["bbox"])
+
+        if label not in colors:
+            colors[label] = (random.randint(30, 180),
+                            random.randint(30, 180),
+                            random.randint(30, 180))
+        color = colors[label]
+
+        cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)
+
+        text = f"{label} {conf:.2f}"
+
+        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)
+        cv2.rectangle(annotated, (x1, y1 - th - 10), (x1 + tw, y1), color, -1)
+
+        cv2.putText(annotated, text, (x1 + 6, y1 - 6),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+    
+    return annotated

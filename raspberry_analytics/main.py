@@ -9,7 +9,7 @@ from datetime import datetime
 import uuid
 import io
 import os
-from image_processing import face_detection_blur
+from image_processing import face_detection_blur, annotate_image
 
 MODEL = "yolov8m.pt"
 SOURCE = os.getenv("VIDEO_SOURCE", "")
@@ -27,8 +27,12 @@ MINIO_BUCKET = os.getenv("MINIO_BUCKET", "detections")
 
 
 def main():
+    animal_classes = ["bird", "cat", "dog", "horse", "sheep", 
+                  "cow", "elephant", "bear", "zebra", "giraffe"]
+
     model = YOLO(MODEL)
     width, height = map(int, RESOLUTION.split("x"))
+    
     print("I'll try to open the videosource")
     cap = cv2.VideoCapture(SOURCE)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
@@ -57,6 +61,7 @@ def main():
 
     while True:
         ret, frame = cap.read()
+        
         if not ret:
             print("⚠️ Frame grab failed, exiting...")
             break
@@ -66,9 +71,26 @@ def main():
             last_time = current_time
 
             results = model(frame)
-            if results[0].boxes.shape[0] > 0:
-                annotated = results[0].plot()
             
+            if results[0].boxes.shape[0] > 0:
+                # Prepare detection metadata
+                detections = []
+                for box in results[0].boxes:
+                    label = results[0].names[int(box.cls)]
+                    if label in animal_classes:
+                        conf = float(box.conf)
+                        bbox = box.xyxy.tolist()[0]
+                        detections.append({
+                            "label": label,
+                            "confidence": conf,
+                            "bbox": bbox
+                        })
+                if len(detections) == 0:
+                    print("ℹ️ No detections, skipping upload")
+                    continue
+
+                annotated = annotate_image(frame, detections)
+                
                 # Generate frame_id
                 frame_id = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ") + "_" + str(uuid.uuid4())[:8]
                 file_name = f"{frame_id}.jpg"
@@ -90,17 +112,7 @@ def main():
                 )
                 print(f"📤 Uploaded {file_name} to MinIO bucket '{MINIO_BUCKET}'")
 
-                # Prepare detection metadata
-                detections = []
-                for box in results[0].boxes:
-                    label = results[0].names[int(box.cls)]
-                    conf = float(box.conf)
-                    bbox = box.xyxy.tolist()[0]
-                    detections.append({
-                        "label": label,
-                        "confidence": conf,
-                        "bbox": bbox
-                    })
+                
 
                 payload = {
                     "frame_id": frame_id,
@@ -111,6 +123,7 @@ def main():
                     "code": 0, # may be removed
                     "image_url_raw": f"{file_name}"   
                 }
+                
                 
                 # Publish to MQTT
                 publish.single(MQTT_TOPIC, json.dumps(payload), hostname=MQTT_BROKER, port=MQTT_PORT)
