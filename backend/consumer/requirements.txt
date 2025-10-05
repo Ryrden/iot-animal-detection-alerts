@@ -6,3 +6,4 @@ python-dotenv
 prometheus-fastapi-instrumentator
 python-telegram-bot
 aiolimiter
+requests
