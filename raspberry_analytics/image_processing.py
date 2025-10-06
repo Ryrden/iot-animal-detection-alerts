@@ -9,22 +9,33 @@ model = YOLO("yolov8m-face.pt")
 
 def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.5):    
     img_open = Image.open(data_stream).convert("RGB")
-    np_image = np.array(img_open)
 
-    results = model(np_image)[0]
+    rotations = 0
 
-    boxes = []
-    for r in results.boxes:
-        conf = float(r.conf)
-        if conf >= conf_threshold:
-            x1, y1, x2, y2 = r.xyxy[0].cpu().numpy().astype(int)
-            boxes.append((x1, y1, x2, y2))
+    for rotations in range(4):
+        np_image = np.array(img_open)
 
-    for (x1, y1, x2, y2) in boxes:
-        region = img_open.crop((x1, y1, x2, y2))
-        blurred = region.filter(ImageFilter.GaussianBlur(blur_radius))
-        img_open.paste(blurred, (x1, y1))
-    
+        results = model(np_image)[0]
+
+        boxes = []
+        for r in results.boxes:
+            conf = float(r.conf)
+            if conf >= conf_threshold:
+                x1, y1, x2, y2 = r.xyxy[0].cpu().numpy().astype(int)
+                boxes.append((x1, y1, x2, y2))
+
+        if boxes:
+            for (x1, y1, x2, y2) in boxes:
+                region = img_open.crop((x1, y1, x2, y2))
+                blurred = region.filter(ImageFilter.GaussianBlur(blur_radius))
+                img_open.paste(blurred, (x1, y1))
+            break
+
+        img_open = img_open.rotate(90, expand=True)
+        rotations += 1
+
+    img_open = img_open.rotate(-90 * rotations, expand=True)
+
     output_stream = io.BytesIO()
     img_open.save(output_stream, format="JPEG")
     output_stream.seek(0)
