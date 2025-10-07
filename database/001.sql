@@ -32,7 +32,7 @@ CREATE TABLE capture (
 
 -- Species table
 CREATE TABLE species (
-    label TEXT PRIMARY KEY,
+    label TEXT PRIMARY KEY
 );
 
 -- Detection table
@@ -40,7 +40,6 @@ CREATE TABLE detection (
     id            UUID PRIMARY KEY,
     species_label TEXT REFERENCES species(label) ON DELETE SET NULL,
     capture_id    UUID NOT NULL REFERENCES capture(id) ON DELETE CASCADE,
-    image_id      UUID REFERENCES image(id) ON DELETE SET NULL,
     confidence    FLOAT8 NOT NULL,
     bbox          BOX
 );
