@@ -21,10 +21,7 @@ def get_minio_client():
     )
 
 @router.get("/{image_key}")
-async def get_image(
-    image_key: str,
-    user=Depends(authenticate)
-):
+async def get_image(image_key: str):
     try:
         minio_client = get_minio_client()
         bucket_name = os.getenv("MINIO_BUCKET", "detections")
