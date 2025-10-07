@@ -34,7 +34,8 @@ def get_or_create_camera(session: Session, cam_ip: str):
 
 
 def create_image(session: Session, image_url_raw: str):
-    image = Image(image_url_raw=image_url_raw)
+    # Use the filename as the image ID (this matches what's stored in MinIO)
+    image = Image(id=image_url_raw, image_url_raw=image_url_raw)
     session.add(image)
     session.commit()
     print(f"🖼️ Image inserida: {image.id}")
@@ -61,7 +62,8 @@ def get_or_create_species(session: Session, label:str):
 
 
 def create_detection(session: Session, species:Species, capture: Capture, confidence:float, bbox:list[float]):
-    bbox_string = f"({bbox[0]}, {bbox[1]}), ({bbox[2]}, {bbox[3]})"
+    # Format bbox as PostgreSQL BOX type: ((x1,y1),(x2,y2))
+    bbox_string = f"(({bbox[0]},{bbox[1]}),({bbox[2]},{bbox[3]}))"
     detection = Detection(species_label=species.label, capture_id=capture.id, confidence=confidence, bbox=bbox_string)
     session.add(detection)
     session.commit()

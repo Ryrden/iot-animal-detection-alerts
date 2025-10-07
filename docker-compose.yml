@@ -28,8 +28,6 @@ services:
     restart: unless-stopped
     environment:
       BACKEND_URL: http://backend:3333
-      BACKEND_USER: ${BACKEND_ROOT_USER}
-      BACKEND_PASS: ${BACKEND_ROOT_PASS}
       MQTT_BROKER: mqtt-broker
       MQTT_PORT: 5273
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN}
