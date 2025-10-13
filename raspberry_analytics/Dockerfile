@@ -31,4 +31,6 @@ COPY raspberry_analytics/ .
 
 ENV PATH="/venv/bin:$PATH"
 
+EXPOSE 7273
+
 CMD ["python", "-u", "main.py"]

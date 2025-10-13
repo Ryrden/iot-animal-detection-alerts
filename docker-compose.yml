@@ -66,6 +66,8 @@ services:
     depends_on:
       - mqtt-broker
       - minio
+    ports:
+      - "5473:7273"
     environment:
       MQTT_BROKER: ${MQTT_BROKER}
       MQTT_PORT: 5273
