@@ -67,6 +67,7 @@ services:
       - minio
     ports:
       - "5473:7273"
+      - "8000:8000"
     environment:
       MQTT_BROKER: ${MQTT_BROKER}
       MQTT_PORT: 5273
@@ -74,6 +75,7 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: detections
+      DETECTION_MODEL: ${DETECTION_MODEL}
       VIDEO_SOURCE: ${VIDEO_SOURCE}
 
     
