@@ -4,3 +4,4 @@ paho-mqtt
 minio
 python-dotenv
 numpy
+lap
