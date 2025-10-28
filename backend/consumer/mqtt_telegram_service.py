@@ -6,11 +6,10 @@ from datetime import datetime
 import paho.mqtt.client as mqtt
 from aiolimiter import AsyncLimiter
 from telegram.ext import Application
-from telegram.error import RetryAfter
+from telegram.error import RetryAfter, TimedOut
 import httpx
 from requests.auth import _basic_auth_str
 from asyncio import run_coroutine_threadsafe
-
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://backend:3333")
 BACKEND_USER = os.getenv("BACKEND_USER", "admin")
@@ -30,7 +29,11 @@ limiter = AsyncLimiter(10, 60)
 
 message_queue = asyncio.Queue()
 
-app = Application.builder().token(TOKEN).build()
+app = (Application.builder()
+        .token(TOKEN)
+        .read_timeout(30)
+        .write_timeout(30)
+        .build())
 
 loop = asyncio.get_event_loop()
 
@@ -101,6 +104,10 @@ async def send_message(payload):
             async with limiter:
                 await app.bot.send_photo(chat_id=CHAT_ID, photo=image_bytes, caption=caption)
             logger.info(f"✅ Mensagem enviada com sucesso.")
+            sent = True
+
+        except TimedOut as e:
+            logger.error("❌ Erro de time out")
             sent = True
 
         except RetryAfter as e:
