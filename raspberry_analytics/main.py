@@ -1,5 +1,4 @@
 import time
-import argparse
 import cv2
 import json
 from ultralytics import YOLO
@@ -12,6 +11,7 @@ import io
 import os
 from threading import Thread, Lock, Event
 from image_processing import face_detection_blur, annotate_image
+from prometheus_client import start_http_server, Counter, Histogram, Gauge
 
 MODEL = os.getenv("DETECTION_MODEL", "yolov8m.pt")
 SOURCE = os.getenv("VIDEO_SOURCE", "")
@@ -36,6 +36,20 @@ sent_track_ids = set()
 recent_detections = deque(maxlen=100)
 track_lock = Lock()
 
+frames_processed = Counter("fauna_frames_total", "Total de frames processados")
+detections_total = Counter("fauna_detections_total", "Total de objetos detectados")
+inference_latency = Histogram("fauna_inference_latency_seconds", "Latência da inferência YOLO")
+uptime = Gauge("fauna_uptime_seconds", "Uptime do consumer em segundos")
+precision_metric = Gauge("fauna_precision", "Precisão aproximada (proxy do F1)")
+
+start_time = time.time()
+
+def update_uptime():
+    while True:
+        uptime.set(time.time() - start_time)
+        time.sleep(5)
+
+    
 def iou(box1, box2):
     x1, y1, x2, y2 = box1
     x1p, y1p, x2p, y2p = box2
@@ -69,10 +83,14 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
         if frame_copy is None:
             time.sleep(0.01)
             continue
+        
+        frames_processed.inc()
 
+        start_inf = time.time()
         # Detecção + rastreamento
         results = model.track(frame_copy, persist=True, tracker=tracker_config)
         track_ids, bboxes, confs, clss = [], [], [], []
+        inference_latency.observe(time.time() - start_inf)
 
         if results and results[0].boxes.id is not None:
             track_ids = results[0].boxes.id.int().cpu().tolist()
@@ -110,7 +128,7 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
                 if duplicate_spatial:
                     print(f"🔁 Ignoring duplicate by IoU: {label}")
                     continue
-
+                
                 detections_to_send.append({
                     "track_id": track_id,
                     "label": label,
@@ -126,9 +144,15 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
                 })
 
                 print(f"🆕 Sending {label} ID={track_id}, conf={conf:.2f}")
-                   
+
+        if detections_to_send:
+            detections_total.inc(len(detections_to_send))
+
+            # Proxy de precisão: média da confiança das detecções
+            avg_conf = float(sum([float(b["confidence"]) for b in detections_to_send]) / len(detections_to_send))
+            precision_metric.set(avg_conf)           
         # Nenhuma detecção nova
-        if not detections_to_send:
+        else:
             print("ℹ️ No new/updated detections to send, skipping upload")
             time.sleep(0.01)
             continue
@@ -174,6 +198,7 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
             print("❌ Upload/publish falhou:", e)
 
         last_upload_end = time.time()
+
 
 def main():
     animal_classes = ["person", "bird", "cat", "dog", "horse", "sheep", 
@@ -230,4 +255,10 @@ def main():
     cv2.destroyAllWindows()
 
 if __name__ == "__main__":
+    # Start Prometheus server on port 8000
+    start_http_server(8000)
+
+    # Thread pra uptime
+    Thread(target=update_uptime, daemon=True).start()
+
     main()

@@ -5,3 +5,4 @@ minio
 python-dotenv
 numpy
 lap
+prometheus_client
