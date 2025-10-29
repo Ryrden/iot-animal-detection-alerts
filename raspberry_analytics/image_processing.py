@@ -70,3 +70,15 @@ def annotate_image(frame, detections):
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
     
     return annotated
+
+
+def is_blurry(image, threshold=80.0):
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    variance = cv2.Laplacian(gray, cv2.CV_64F).var()
+    return variance < threshold
+
+
+def is_too_dark(image, threshold=50):
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    mean_intensity = gray.mean()
+    return mean_intensity < threshold

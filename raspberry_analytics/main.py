@@ -10,7 +10,7 @@ import uuid
 import io
 import os
 from threading import Thread, Lock, Event
-from image_processing import face_detection_blur, annotate_image
+from image_processing import face_detection_blur, annotate_image, is_blurry, is_too_dark
 from prometheus_client import start_http_server, Counter, Histogram, Gauge
 
 MODEL = os.getenv("DETECTION_MODEL", "yolov8m.pt")
@@ -30,6 +30,10 @@ MINIO_BUCKET = os.getenv("MINIO_BUCKET", "detections")
 TRACK_EXPIRATION = 300.0
 DUPLICATE_IOU_THRESHOLD = 0.7
 DUPLICATE_TIME_WINDOW = 10.0
+
+MIN_CONFIDENCE = 0.5 
+BLUR_THRESHOLD = 80.0
+DARK_THRESHOLD = 50
 
 last_sent_tracks = {}
 sent_track_ids = set()
@@ -106,11 +110,19 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
             if len(sent_track_ids) > 200:
                 sent_track_ids.clear()
 
+            if is_blurry(frame_copy, BLUR_THRESHOLD) or is_too_dark(frame_copy, DARK_THRESHOLD):
+                print("🚫 Frame descartado por baixa qualidade (borrado ou escuro)")
+                continue
+
             # Loop sobre as detecções ativas
             for track_id, bbox, conf, cls in zip(track_ids, bboxes, confs, clss):
                 label = results[0].names[cls]
 
                 if label not in animal_classes:
+                    continue
+
+                if conf < MIN_CONFIDENCE:
+                    print(f"⚠️ Ignorando {label} com confiança baixa ({conf:.2f})")
                     continue
                 
                 if track_id in sent_track_ids:
