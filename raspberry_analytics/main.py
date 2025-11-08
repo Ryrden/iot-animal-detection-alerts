@@ -29,6 +29,11 @@ MINIO_ROOT_USER = os.getenv("MINIO_ROOT_USER", "minioadmin")
 MINIO_ROOT_PASSWORD = os.getenv("MINIO_ROOT_PASSWORD", "minioadmin123")
 MINIO_BUCKET = os.getenv("MINIO_BUCKET", "detections") 
 
+CAMERA_CODE = os.getenv("CAMERA_CODE", "CAM001")
+CAMERA_LOCATION = os.getenv("CAMERA_LOCATION", "Jardim ICMC")
+WEATHER_TEMPERATURE = float(os.getenv("WEATHER_TEMPERATURE", "25.0"))
+WEATHER_CONDITION = os.getenv("WEATHER_CONDITION", "Ensolarado")
+
 TRACK_EXPIRATION = 300.0
 DUPLICATE_IOU_THRESHOLD = 0.7
 DUPLICATE_TIME_WINDOW = 10.0
@@ -137,7 +142,12 @@ def upload_detection(frame, detections_to_send, has_person, minio_client, curren
             "objects": detections_to_send,
             "cam_ip": "10.0.2.17",
             "cam_id": 1,
-            "code": 0,
+            "code": CAMERA_CODE,
+            "location": CAMERA_LOCATION,
+            "weather": {
+                "temperature": WEATHER_TEMPERATURE,
+                "condition": WEATHER_CONDITION
+            },
             "image_url_raw": file_name
         }
 

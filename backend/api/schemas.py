@@ -40,6 +40,7 @@ class DetectedObject(BaseModel):
 
 # Schema para lista (histórico) - agrupado por Capture
 class DetectionSummary(BaseModel):
+    id: str  # Para compatibilidade com frontend
     capture_id: str
     timestamp: str
     image: Optional[str]
@@ -49,6 +50,7 @@ class DetectionSummary(BaseModel):
 
 # Schema para detalhes completos (modal/página de detalhes)
 class DetectionDetails(BaseModel):
+    id: str  # Para compatibilidade com frontend
     capture_id: str
     timestamp: str
     image: Optional[str]

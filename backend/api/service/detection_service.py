@@ -1,17 +1,22 @@
-from queries.detection_queries import get_captures_with_detections, get_capture_by_id
+from queries.detection_queries import get_captures_with_detections, get_capture_by_id, get_all_species
 from sqlalchemy.orm import Session
 from datetime import datetime
 from fastapi import HTTPException
 from schemas import DetectionListResponse, DetectionSummary, DetectionDetails, DetectedObject
+from typing import List
+
+def fetch_species_list(db: Session) -> List[str]:
+    """Retorna lista de todas as espécies disponíveis"""
+    return get_all_species(db)
 
 def fetch_detections(db: Session, skip: int, limit: int, page: int, limit_per_page: int,
-                     species: str = None, from_: str = None, to: str = None) -> DetectionListResponse:
+                     species: str = None, from_: str = None, to: str = None, search_term: str = None) -> DetectionListResponse:
 
     from_dt = datetime.fromisoformat(from_) if from_ else None
     to_dt = datetime.fromisoformat(to) if to else None
 
     captures, total_count = get_captures_with_detections(
-        db, skip=skip, limit=limit, species=species, from_dt=from_dt, to_dt=to_dt
+        db, skip=skip, limit=limit, species=species, from_dt=from_dt, to_dt=to_dt, search_term=search_term
     )
 
     items = []
@@ -29,6 +34,7 @@ def fetch_detections(db: Session, skip: int, limit: int, page: int, limit_per_pa
         
         items.append(
             DetectionSummary(
+                id=str(capture.id),  # Adiciona id para compatibilidade
                 capture_id=str(capture.id),
                 timestamp=capture.captured_at.isoformat(),
                 image=capture.image.id if capture.image else None,
@@ -65,12 +71,13 @@ def fetch_detection_by_id(db: Session, capture_id: str) -> DetectionDetails:
     ]
     
     return DetectionDetails(
+        id=str(capture.id),  # Adiciona id para compatibilidade
         capture_id=str(capture.id),
         timestamp=capture.captured_at.isoformat(),
         image=capture.image.id if capture.image else None,
         camera=capture.camera.code if capture.camera else None,
-        weather={"temperature": getattr(capture, "temperature", None),
-                 "condition": getattr(capture, "weather", None)},
+        weather={"temperature": capture.temperature,
+                 "condition": capture.weather} if capture.temperature or capture.weather else None,
         location=capture.location,
         detections=detected_objects
     )

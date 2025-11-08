@@ -41,6 +41,7 @@ class Capture(Base):
     image_id = Column(Text, ForeignKey("image.id", ondelete="CASCADE"), unique=True, nullable=False)
     captured_at = Column(TIMESTAMP(timezone=True), nullable=False)
     weather = Column(Text)
+    temperature = Column(Float)
     location = Column(Text)
 
     camera = relationship("Camera")

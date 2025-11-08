@@ -36,12 +36,15 @@ const Index = () => {
   const {
     detections,
     currentDetection,
+    speciesList,
     loading: detectionsLoading,
     loadingDetails: loadingDetectionDetails,
+    loadingSpecies,
     error: detectionsError,
     retry: retryDetections,
     fetchDetections,
     fetchDetectionById,
+    fetchSpeciesList,
   } = useDetections();
 
   const {
@@ -91,7 +94,8 @@ const Index = () => {
 
   useEffect(() => {
     fetchDetections({ page: 1, limit });
-  }, [fetchDetections]);
+    fetchSpeciesList();
+  }, [fetchDetections, fetchSpeciesList]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -257,9 +261,9 @@ const Index = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas as espécies</SelectItem>
-                  {speciesMetrics?.map((s) => (
-                    <SelectItem key={s.specie} value={s.specie}>
-                      {s.specie}
+                  {(speciesList.length > 0 ? speciesList : speciesMetrics?.map(s => s.specie) || []).map((specie) => (
+                    <SelectItem key={specie} value={specie}>
+                      {specie}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -9,6 +9,7 @@ export const detectionService = {
     from?: string;
     to?: string;
     species?: string;
+    searchTerm?: string;
   }): Promise<DetectionListResponse> {
     const response = await api.get("/detections", {
       params,
@@ -19,6 +20,12 @@ export const detectionService = {
   // Detalhes completos - incluindo clima
   async getDetectionById(id: string): Promise<DetectionDetails> {
     const response = await api.get(`/detections/${id}`);
+    return response.data;
+  },
+
+  // Lista de espécies disponíveis
+  async getSpeciesList(): Promise<string[]> {
+    const response = await api.get("/detections/species");
     return response.data;
   },
 };

@@ -3,7 +3,7 @@ from db import SessionLocal
 from service import detection_service
 from service.auth_service import authenticate
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import Optional, List
 
 from schemas import DetectionListResponse, DetectionDetails
 
@@ -16,6 +16,14 @@ def get_db():
     finally:
         db.close()
 
+@router.get("/species", response_model=List[str])
+async def get_species_list(
+    db=Depends(get_db),
+    user=Depends(authenticate),
+):
+    """Retorna lista de todas as espécies disponíveis"""
+    return detection_service.fetch_species_list(db)
+
 @router.get("", response_model=DetectionListResponse)
 async def detections(
     page: int = Query(1, ge=1),
@@ -23,11 +31,15 @@ async def detections(
     from_: Optional[str] = Query(None, alias="from"),
     to: Optional[str] = Query(None, alias="to"),
     species: Optional[str] = None,
+    searchTerm: Optional[str] = None,
     db=Depends(get_db),
     user=Depends(authenticate),
 ):
     skip = (page - 1) * limit
-    return detection_service.fetch_detections(db, skip=skip, limit=limit, page=page, limit_per_page=limit, species=species, from_=from_, to=to)
+    return detection_service.fetch_detections(
+        db, skip=skip, limit=limit, page=page, limit_per_page=limit, 
+        species=species, from_=from_, to=to, search_term=searchTerm
+    )
 
 @router.get("/{capture_id}", response_model=DetectionDetails)
 async def get_detection_by_id(

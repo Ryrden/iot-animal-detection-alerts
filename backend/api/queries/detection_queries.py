@@ -1,10 +1,16 @@
 from sqlalchemy.orm import Session
-from models import Detection, Capture
-from sqlalchemy import func
+from models import Detection, Capture, Species
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, aliased
 from models import Detection, Capture, Camera, Image
+from typing import List
 
-def get_captures_with_detections(db: Session, skip=0, limit=50, species=None, from_dt=None, to_dt=None):
+def get_all_species(db: Session) -> List[str]:
+    """Retorna lista de todas as espécies cadastradas"""
+    species = db.query(Species.label).order_by(Species.label).all()
+    return [s.label for s in species]
+
+def get_captures_with_detections(db: Session, skip=0, limit=50, species=None, from_dt=None, to_dt=None, search_term=None):
     query = db.query(Capture)
     
     # Se filtrar por espécie, apenas retorna captures que TÊM essa espécie
@@ -15,8 +21,20 @@ def get_captures_with_detections(db: Session, skip=0, limit=50, species=None, fr
         query = query.filter(Capture.captured_at >= from_dt)
     if to_dt:
         query = query.filter(Capture.captured_at <= to_dt)
+    
+    # Busca por texto (espécie ou localização)
+    if search_term:
+        # Precisa fazer join com Detection para buscar por espécie
+        if not species:  # Se já fez join acima, não precisa fazer de novo
+            query = query.join(Detection)
+        query = query.filter(
+            or_(
+                Detection.species_label.ilike(f"%{search_term}%"),
+                Capture.location.ilike(f"%{search_term}%")
+            )
+        )
 
-    # Remove duplicatas se filtrou por species (join pode gerar duplicatas)
+    # Remove duplicatas se filtrou por species ou search_term (join pode gerar duplicatas)
     query = query.distinct()
     
     total_count = query.count()

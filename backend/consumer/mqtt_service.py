@@ -20,16 +20,21 @@ MQTT_TOPIC = os.getenv("MQTT_TOPIC", "icmc/fauna/detections")
 Base.metadata.create_all(bind=engine)
 
 
-def get_or_create_camera(session: Session, cam_ip: str):
+def get_or_create_camera(session: Session, cam_ip: str, code: str = None):
     """
-    Busca câmera pelo IP. Se não existir, cria com UUID e cam_code = NULL.
+    Busca câmera pelo IP. Se não existir, cria com UUID e code.
+    Se existir mas code mudou, atualiza.
     """
     camera = session.query(Camera).filter_by(ip=cam_ip).first()
     if not camera:
-        camera = Camera(id=uuid4(), ip=cam_ip, code=None)
+        camera = Camera(id=uuid4(), ip=cam_ip, code=code)
         session.add(camera)
         session.commit()
-        print(f"📷 Nova câmera inserida: {camera.id} ({camera.ip})")
+        print(f"📷 Nova câmera inserida: {camera.id} ({camera.ip}, code={code})")
+    elif code and camera.code != code:
+        camera.code = code
+        session.commit()
+        print(f"📷 Câmera atualizada: {camera.id} code={code}")
     return camera
 
 
@@ -42,12 +47,27 @@ def create_image(session: Session, image_url_raw: str):
     return image
 
 
-def create_capture(session: Session, camera: Camera, image: Image, timestamp: str):
+def create_capture(session: Session, camera: Camera, image: Image, timestamp: str, location: str = None, weather_data: dict = None):
     captured_at = datetime.fromisoformat(timestamp)
-    capture = Capture(camera_id=camera.id, image_id=image.id, captured_at=captured_at)
+    
+    # Extrai dados de clima
+    weather_condition = None
+    temperature = None
+    if weather_data:
+        temperature = weather_data.get("temperature")
+        weather_condition = weather_data.get("condition")
+    
+    capture = Capture(
+        camera_id=camera.id, 
+        image_id=image.id, 
+        captured_at=captured_at,
+        location=location,
+        weather=weather_condition,
+        temperature=temperature
+    )
     session.add(capture)
     session.commit()
-    print(f"📦 Capture inserida: {capture.id}")
+    print(f"📦 Capture inserida: {capture.id} (location={location}, temp={temperature}°C, weather={weather_condition})")
     return capture
 
 
@@ -86,7 +106,8 @@ def on_message(client, userdata, msg):
 
         # --- Camera ---
         cam_ip = payload.get("cam_ip", "0.0.0.0")
-        camera = get_or_create_camera(session, cam_ip=cam_ip)
+        cam_code = payload.get("code")
+        camera = get_or_create_camera(session, cam_ip=cam_ip, code=str(cam_code) if cam_code is not None else None)
 
         # --- Image ---
         image_url_raw = payload.get("image_url_raw", "")
@@ -94,7 +115,11 @@ def on_message(client, userdata, msg):
 
         # --- Capture ---
         timestamp = payload.get("timestamp", datetime.utcnow().isoformat())
-        capture = create_capture(session, camera=camera, image=image, timestamp=timestamp)
+        # Extrai localização do payload ou usa IP como fallback
+        location = payload.get("location") or f"Camera {cam_ip}"
+        # Extrai dados de clima do payload
+        weather_data = payload.get("weather")
+        capture = create_capture(session, camera=camera, image=image, timestamp=timestamp, location=location, weather_data=weather_data)
 
         detections = payload.get("objects",[])
         

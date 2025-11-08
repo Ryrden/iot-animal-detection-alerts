@@ -19,11 +19,14 @@ type DetectionParams = {
 interface UseDetectionsReturn {
   detections: DetectionListResponse | null;
   currentDetection: DetectionDetails | null;
+  speciesList: string[];
   loading: boolean;
   loadingDetails: boolean;
+  loadingSpecies: boolean;
   error: string | null;
   fetchDetections: (params?: DetectionParams) => Promise<void>;
   fetchDetectionById: (id: string) => Promise<void>;
+  fetchSpeciesList: () => Promise<void>;
   retry: () => void;
   refetch: () => void;
 }
@@ -35,8 +38,10 @@ export function useDetections(): UseDetectionsReturn {
   const [currentDetection, setCurrentDetection] = useState<DetectionDetails | null>(
     null
   );
+  const [speciesList, setSpeciesList] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [loadingSpecies, setLoadingSpecies] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleError = useCallback((operation: string, errorMessage?: string) => {
@@ -97,6 +102,29 @@ export function useDetections(): UseDetectionsReturn {
     [handleError]
   );
 
+  const fetchSpeciesList = useCallback(
+    async () => {
+      try {
+        setLoadingSpecies(true);
+        
+        if (USE_MOCK) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          setSpeciesList(["cat", "dog", "bird"]);
+          return;
+        }
+
+        const data = await detectionService.getSpeciesList();
+        setSpeciesList(data);
+      } catch (err) {
+        console.error("Error fetching species list:", err);
+        // Não mostra toast de erro para lista de espécies (não é crítico)
+      } finally {
+        setLoadingSpecies(false);
+      }
+    },
+    []
+  );
+
   const retry = useCallback(() => {
     fetchDetections({ page: 1, limit: 10 });
   }, [fetchDetections]);
@@ -108,11 +136,14 @@ export function useDetections(): UseDetectionsReturn {
   return {
     detections,
     currentDetection,
+    speciesList,
     loading,
     loadingDetails,
+    loadingSpecies,
     error,
     fetchDetections,
     fetchDetectionById,
+    fetchSpeciesList,
     retry,
     refetch,
   };
