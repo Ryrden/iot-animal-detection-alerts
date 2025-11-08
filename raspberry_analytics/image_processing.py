@@ -4,18 +4,22 @@ import io
 import numpy as np
 import random
 import cv2
+import logging
+
+logger = logging.getLogger(__name__)
 
 model = YOLO("yolov8m-face.pt") 
 
-def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.5):    
+def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.3):
     img_open = Image.open(data_stream).convert("RGB")
 
     rotations = 0
+    faces_found = 0
 
     for rotations in range(4):
         np_image = np.array(img_open)
 
-        results = model(np_image)[0]
+        results = model(np_image, verbose=False)[0]
 
         boxes = []
         for r in results.boxes:
@@ -25,6 +29,8 @@ def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.5):
                 boxes.append((x1, y1, x2, y2))
 
         if boxes:
+            faces_found = len(boxes)
+            logger.info(f"😶 Detected {faces_found} face(s), applying blur")
             for (x1, y1, x2, y2) in boxes:
                 region = img_open.crop((x1, y1, x2, y2))
                 blurred = region.filter(ImageFilter.GaussianBlur(blur_radius))
@@ -33,6 +39,9 @@ def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.5):
 
         img_open = img_open.rotate(90, expand=True)
         rotations += 1
+
+    if faces_found == 0:
+        logger.warning("⚠️ No faces detected for blurring (person in frame but no face found)")
 
     img_open = img_open.rotate(-90 * rotations, expand=True)
 
@@ -73,12 +82,51 @@ def annotate_image(frame, detections):
 
 
 def is_blurry(image, threshold=80.0):
+    """Detecta se a imagem está borrada usando variância do Laplaciano"""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     variance = cv2.Laplacian(gray, cv2.CV_64F).var()
-    return variance < threshold
+    is_blur = variance < threshold
+    logger.debug(f"Blur check: variance={variance:.2f}, threshold={threshold}, is_blurry={is_blur}")
+    return is_blur
 
 
 def is_too_dark(image, threshold=50):
+    """Detecta se a imagem está muito escura"""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     mean_intensity = gray.mean()
-    return mean_intensity < threshold
+    is_dark = mean_intensity < threshold
+    logger.debug(f"Darkness check: mean_intensity={mean_intensity:.2f}, threshold={threshold}, is_dark={is_dark}")
+    return is_dark
+
+
+def calculate_image_quality_score(image):
+    """
+    Calcula score de qualidade da imagem considerando:
+    - Nitidez (laplacian variance) - peso 0.6
+    - Brilho adequado - peso 0.4
+    Retorna score de 0 a 100
+    """
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    
+    # Nitidez (laplacian variance)
+    sharpness = cv2.Laplacian(gray, cv2.CV_64F).var()
+    sharpness_score = min(100, (sharpness / 100.0) * 100)  # Normaliza para 0-100
+    
+    # Brilho (penaliza muito escuro ou muito claro)
+    brightness = gray.mean()
+    # Ideal é entre 80-170, fora disso penaliza
+    if 80 <= brightness <= 170:
+        brightness_score = 100
+    elif brightness < 80:
+        brightness_score = (brightness / 80.0) * 100
+    else:  # > 170 (muito claro/estourado)
+        brightness_score = max(0, 100 - ((brightness - 170) / 85.0) * 100)
+    
+    # Score final ponderado
+    quality_score = (sharpness_score * 0.6) + (brightness_score * 0.4)
+    
+    logger.debug(f"Quality: sharpness={sharpness:.1f} (score={sharpness_score:.1f}), "
+                f"brightness={brightness:.1f} (score={brightness_score:.1f}), "
+                f"final_score={quality_score:.1f}")
+    
+    return quality_score

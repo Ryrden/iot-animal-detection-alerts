@@ -1,17 +1,18 @@
-FROM python:3.11-slim
-
-# Set working directory
-WORKDIR /app
-
-# Copy requirements and install
+FROM python:3.11-slim AS build
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /build
 COPY consumer/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-# Instalar supervisord
-RUN apt-get update && apt-get install -y supervisor && rm -rf /var/lib/apt/lists/*
-
+FROM python:3.11-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends supervisor && rm -rf /var/lib/apt/lists/*
+COPY --from=build /install /usr/local
 COPY consumer/ .
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
-# Start the consumer
+RUN find /usr/local -type f -name '*.pyc' -delete \
+ && rm -rf /root/.cache
+
 CMD ["/usr/bin/supervisord"]

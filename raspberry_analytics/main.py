@@ -1,6 +1,7 @@
 import time
 import cv2
 import json
+import logging
 from ultralytics import YOLO
 import paho.mqtt.publish as publish
 from minio import Minio
@@ -10,8 +11,9 @@ import uuid
 import io
 import os
 from threading import Thread, Lock, Event
-from image_processing import face_detection_blur, annotate_image, is_blurry, is_too_dark
+from image_processing import face_detection_blur, annotate_image, is_blurry, is_too_dark, calculate_image_quality_score
 from prometheus_client import start_http_server, Counter, Histogram, Gauge
+import traceback
 
 MODEL = os.getenv("DETECTION_MODEL", "yolov8m.pt")
 SOURCE = os.getenv("VIDEO_SOURCE", "")
@@ -30,14 +32,30 @@ MINIO_BUCKET = os.getenv("MINIO_BUCKET", "detections")
 TRACK_EXPIRATION = 300.0
 DUPLICATE_IOU_THRESHOLD = 0.7
 DUPLICATE_TIME_WINDOW = 10.0
+QUALITY_BUFFER_TIME = 5.0  # Acumula detecções por 5 segundos
+MIN_QUALITY_SCORE = 30.0  # Score mínimo de qualidade para aceitar frame (0-100)
+MAX_UPLOADS_PER_MOMENT = 2  # Envia apenas as 2 melhores fotos por momento
 
-MIN_CONFIDENCE = 0.5 
+MIN_CONFIDENCE = 0.8 
 BLUR_THRESHOLD = 80.0
 DARK_THRESHOLD = 50
+
+LOG_INTERVAL = 5.0  # Log de "sem detecções" a cada 5 segundos
+CLEANUP_INTERVAL = 300.0  # Limpeza a cada 5 minutos
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s [%(levelname)s] %(message)s',
+    handlers=[
+        logging.StreamHandler()
+    ]
+)
+logger = logging.getLogger(__name__)
 
 last_sent_tracks = {}
 sent_track_ids = set()
 recent_detections = deque(maxlen=100)
+detection_buffer = {}  # Agrupa detecções: {moment_key: [{"frame": ..., "detections": [...], "has_person": bool, "quality": score}, ...]}
 track_lock = Lock()
 
 frames_processed = Counter("fauna_frames_total", "Total de frames processados")
@@ -45,6 +63,9 @@ detections_total = Counter("fauna_detections_total", "Total de objetos detectado
 inference_latency = Histogram("fauna_inference_latency_seconds", "Latência da inferência YOLO")
 uptime = Gauge("fauna_uptime_seconds", "Uptime do consumer em segundos")
 precision_metric = Gauge("fauna_precision", "Precisão aproximada (proxy do F1)")
+last_frame_time = Gauge("fauna_last_frame_timestamp", "Timestamp do último frame processado")
+camera_status = Gauge("fauna_camera_status", "Status da câmera (1=ok, 0=erro)")
+mqtt_status = Gauge("fauna_mqtt_status", "Status do MQTT (1=ok, 0=erro)")
 
 start_time = time.time()
 
@@ -66,168 +87,294 @@ def iou(box1, box2):
     return inter_area / union_area if union_area else 0.0
 
 
-def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, model, animal_classes):
-    global last_sent_tracks, sent_track_ids, track_lock, recent_detections
+def publish_with_retry(topic, payload, max_retries=3):
+    for attempt in range(max_retries):
+        try:
+            publish.single(topic, json.dumps(payload),
+                         hostname=MQTT_BROKER, port=MQTT_PORT, qos=1)
+            mqtt_status.set(1)
+            return True
+        except Exception as e:
+            logger.warning(f"⚠️ MQTT publish attempt {attempt+1}/{max_retries} failed: {e}")
+            mqtt_status.set(0)
+            if attempt < max_retries - 1:
+                time.sleep(2 ** attempt)  # Exponential backoff
+    return False
 
-    tracker_config = "bytetrack.yaml"
-    last_upload_end = 0.0
 
-    while not stop_event.is_set():
-        now = time.time()
-        cooldown_until = last_upload_end + INTERVAL
-        if now < cooldown_until:
-            time.sleep(min(0.05, cooldown_until - now))
-            continue
+def upload_detection(frame, detections_to_send, has_person, minio_client, current_time):
+    annotated = annotate_image(frame, detections_to_send)
+    _, buffer = cv2.imencode(".jpg", annotated)
+    image_bytes = buffer.tobytes()
+    data_stream = io.BytesIO(image_bytes)
 
-        # Captura o frame mais recente
-        with frame_lock:
-            frame = latest_frame_container[0]
-            frame_copy = None if frame is None else frame.copy()
-
-        if frame_copy is None:
-            time.sleep(0.01)
-            continue
-        
-        frames_processed.inc()
-
-        start_inf = time.time()
-        # Detecção + rastreamento
-        results = model.track(frame_copy, persist=True, tracker=tracker_config)
-        track_ids, bboxes, confs, clss = [], [], [], []
-        inference_latency.observe(time.time() - start_inf)
-
-        if results and results[0].boxes.id is not None:
-            track_ids = results[0].boxes.id.int().cpu().tolist()
-            bboxes = results[0].boxes.xyxy.cpu().tolist()
-            confs = results[0].boxes.conf.cpu().tolist()
-            clss = results[0].boxes.cls.int().cpu().tolist()
-
-        detections_to_send = []
-        current_time = time.time()
-
-        with track_lock:
-            # Limpeza de IDs antigos
-            if len(sent_track_ids) > 200:
-                sent_track_ids.clear()
-
-            if is_blurry(frame_copy, BLUR_THRESHOLD) or is_too_dark(frame_copy, DARK_THRESHOLD):
-                print("🚫 Frame descartado por baixa qualidade (borrado ou escuro)")
-                continue
-
-            # Loop sobre as detecções ativas
-            for track_id, bbox, conf, cls in zip(track_ids, bboxes, confs, clss):
-                label = results[0].names[cls]
-
-                if label not in animal_classes:
-                    continue
-
-                if conf < MIN_CONFIDENCE:
-                    print(f"⚠️ Ignorando {label} com confiança baixa ({conf:.2f})")
-                    continue
-                
-                if track_id in sent_track_ids:
-                    print(f"⏸ Skipping {label} ID={track_id}")
-                    continue
-
-                # Fallback IoU: evita reenvio se mesmo label + bbox muito parecido
-                duplicate_spatial = any(
-                    label == d["label"] 
-                    and iou(bbox, d["bbox"]) > DUPLICATE_IOU_THRESHOLD 
-                    and (current_time - d["time"]) < DUPLICATE_TIME_WINDOW
-                    for d in recent_detections
-                )
-
-                if duplicate_spatial:
-                    print(f"🔁 Ignoring duplicate by IoU: {label}")
-                    continue
-                
-                detections_to_send.append({
-                    "track_id": track_id,
-                    "label": label,
-                    "confidence": conf,
-                    "bbox": bbox
-                })
-                sent_track_ids.add(track_id)
-
-                recent_detections.append({
-                    "label": label,
-                    "bbox": bbox,
-                    "time": current_time
-                })
-
-                print(f"🆕 Sending {label} ID={track_id}, conf={conf:.2f}")
-
-        if detections_to_send:
-            detections_total.inc(len(detections_to_send))
-
-            # Proxy de precisão: média da confiança das detecções
-            avg_conf = float(sum([float(b["confidence"]) for b in detections_to_send]) / len(detections_to_send))
-            precision_metric.set(avg_conf)           
-        # Nenhuma detecção nova
-        else:
-            print("ℹ️ No new/updated detections to send, skipping upload")
-            time.sleep(0.01)
-            continue
-
-        # Anotação e upload
-        annotated = annotate_image(frame_copy, detections_to_send)
-        _, buffer = cv2.imencode(".jpg", annotated)
-        image_bytes = buffer.tobytes()
-        data_stream = io.BytesIO(image_bytes)
-
+    if has_person:
         processed_stream = face_detection_blur(data_stream)
         processed_stream.seek(0)
         length = processed_stream.getbuffer().nbytes
+        logger.info("👤 Face blur applied (person detected in frame)")
+    else:
+        data_stream.seek(0)
+        processed_stream = data_stream
+        length = len(image_bytes)
 
-        frame_id = datetime.now(timezone(timedelta(hours=-3))).strftime("%Y%m%dT%H%M%SZ") + "_" + str(uuid.uuid4())[:8]
-        file_name = f"{frame_id}.jpg"
+    frame_id = datetime.now(timezone(timedelta(hours=-3))).strftime("%Y%m%dT%H%M%SZ") + "_" + str(uuid.uuid4())[:8]
+    file_name = f"{frame_id}.jpg"
 
+    try:
+        minio_client.put_object(
+            MINIO_BUCKET,
+            file_name,
+            data=processed_stream,
+            length=length,
+            content_type="image/jpeg",
+        )
+        logger.info(f"📤 Uploaded {file_name} to MinIO bucket '{MINIO_BUCKET}'")
+
+        payload = {
+            "frame_id": frame_id,
+            "timestamp": datetime.now(timezone(timedelta(hours=-3))).isoformat(),
+            "objects": detections_to_send,
+            "cam_ip": "10.0.2.17",
+            "cam_id": 1,
+            "code": 0,
+            "image_url_raw": file_name
+        }
+
+        if publish_with_retry(MQTT_TOPIC, payload):
+            logger.info(f"📡 Published {len(detections_to_send)} detections to {MQTT_TOPIC}")
+        else:
+            logger.error(f"❌ Failed to publish after retries")
+
+    except Exception as e:
+        logger.error(f"❌ Upload/publish falhou: {e}")
+
+
+def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, model, animal_classes):
+    global last_sent_tracks, sent_track_ids, track_lock, recent_detections, detection_buffer
+
+    tracker_config = "bytetrack.yaml"
+    last_upload_end = 0.0
+    last_log_time = 0.0
+    last_cleanup_time = time.time()
+
+    while not stop_event.is_set():
         try:
-            minio_client.put_object(
-                MINIO_BUCKET,
-                file_name,
-                data=processed_stream,
-                length=length,
-                content_type="image/jpeg",
-            )
-            print(f"📤 Uploaded {file_name} to MinIO bucket '{MINIO_BUCKET}'")
+            now = time.time()
+            
+            # Limpeza periódica do cache de IDs enviados
+            if now - last_cleanup_time > CLEANUP_INTERVAL:
+                with track_lock:
+                    # Limpa sent_track_ids periodicamente para evitar crescimento infinito
+                    if len(sent_track_ids) > 100:
+                        sent_track_ids.clear()
+                        logger.info("🧹 Cleared tracking cache")
+                
+                last_cleanup_time = now
+            
+            # Processa buffer de detecções - envia as MELHORES fotos após QUALITY_BUFFER_TIME
+            with track_lock:
+                expired_moments = []
+                for moment_key, frames_list in detection_buffer.items():
+                    # Verifica o tempo do primeiro frame do momento
+                    if frames_list and now - frames_list[0]["first_seen"] >= QUALITY_BUFFER_TIME:
+                        expired_moments.append(moment_key)
+                
+                for moment_key in expired_moments:
+                    frames_list = detection_buffer.pop(moment_key)
+                    
+                    # Ordena por qualidade (maior primeiro) e pega os N melhores
+                    frames_list.sort(key=lambda x: x["quality"], reverse=True)
+                    best_frames = frames_list[:MAX_UPLOADS_PER_MOMENT]
+                    
+                    logger.info(f"⏰ Buffer expired for moment {moment_key}: "
+                              f"{len(frames_list)} frames accumulated, uploading top {len(best_frames)}")
+                    
+                    # Envia cada uma das melhores fotos
+                    for idx, frame_data in enumerate(best_frames, 1):
+                        best_frame = frame_data["frame"]
+                        all_detections = frame_data["detections"]
+                        has_person = frame_data["has_person"]
+                        quality = frame_data["quality"]
+                        
+                        logger.info(f"📤 Uploading #{idx}/{len(best_frames)}: "
+                                  f"{len(all_detections)} detection(s), quality={quality:.1f}")
+                        
+                        upload_detection(
+                            best_frame, all_detections, has_person, 
+                            minio_client, now
+                        )
+                        
+                        # Marca todos os track_ids como enviados
+                        for det in all_detections:
+                            sent_track_ids.add(det["track_id"])
+            
+            cooldown_until = last_upload_end + INTERVAL
+            if now < cooldown_until:
+                time.sleep(min(0.05, cooldown_until - now))
+                continue
 
-            payload = {
-                "frame_id": frame_id,
-                "timestamp": datetime.now(timezone(timedelta(hours=-3))).isoformat(),
-                "objects": detections_to_send,
-                "cam_ip": "10.0.2.17",
-                "cam_id": 1,
-                "code": 0,
-                "image_url_raw": file_name
-            }
+            # Captura o frame mais recente
+            with frame_lock:
+                frame = latest_frame_container[0]
+                frame_copy = None if frame is None else frame.copy()
 
-            publish.single(MQTT_TOPIC, json.dumps(payload),
-                           hostname=MQTT_BROKER, port=MQTT_PORT, qos=1)
-            print(f"📡 Published {len(detections_to_send)} detections to {MQTT_TOPIC}")
+            if frame_copy is None:
+                time.sleep(0.01)
+                continue
+            
+            frames_processed.inc()
+            last_frame_time.set(time.time())
 
+            start_inf = time.time()
+            # Detecção + rastreamento (verbose=False desabilita logs do YOLO)
+            results = model.track(frame_copy, persist=True, tracker=tracker_config, verbose=False)
+            track_ids, bboxes, confs, clss = [], [], [], []
+            inference_latency.observe(time.time() - start_inf)
+
+            if results and results[0].boxes.id is not None:
+                track_ids = results[0].boxes.id.int().cpu().tolist()
+                bboxes = results[0].boxes.xyxy.cpu().tolist()
+                confs = results[0].boxes.conf.cpu().tolist()
+                clss = results[0].boxes.cls.int().cpu().tolist()
+
+            detections_to_send = []
+            has_person = False
+            current_time = time.time()
+
+            with track_lock:
+                # Limpeza de IDs antigos
+                if len(sent_track_ids) > 200:
+                    sent_track_ids.clear()
+
+                if is_blurry(frame_copy, BLUR_THRESHOLD) or is_too_dark(frame_copy, DARK_THRESHOLD):
+                    current_time = time.time()
+                    if current_time - last_log_time >= LOG_INTERVAL:
+                        logger.info("🚫 Frame descartado por baixa qualidade (borrado ou escuro)")
+                        last_log_time = current_time
+                    continue
+
+                # Loop sobre TODAS as detecções (incluindo person) para saber se tem pessoa no frame
+                for track_id, bbox, conf, cls in zip(track_ids, bboxes, confs, clss):
+                    label = results[0].names[cls]
+                    
+                    # Marca se tem pessoa (para blur)
+                    if label == "person":
+                        has_person = True
+                        logger.debug(f"👤 Pessoa detectada no frame (ID={track_id})")
+                        continue  # Não envia pessoa
+
+                    if label not in animal_classes:
+                        continue
+
+                    if conf < MIN_CONFIDENCE:
+                        logger.debug(f"⚠️ {label} below confidence threshold: {conf:.2f} < {MIN_CONFIDENCE}")
+                        continue
+                    
+                    if track_id in sent_track_ids:
+                        continue
+
+                    # Fallback IoU: evita reenvio se mesmo label + bbox muito parecido
+                    duplicate_spatial = any(
+                        label == d["label"] 
+                        and iou(bbox, d["bbox"]) > DUPLICATE_IOU_THRESHOLD 
+                        and (current_time - d["time"]) < DUPLICATE_TIME_WINDOW
+                        for d in recent_detections
+                    )
+
+                    if duplicate_spatial:
+                        continue
+                    
+                    detections_to_send.append({
+                        "track_id": track_id,
+                        "label": label,
+                        "confidence": conf,
+                        "bbox": bbox
+                    })
+
+                    recent_detections.append({
+                        "label": label,
+                        "bbox": bbox,
+                        "time": current_time
+                    })
+
+            # Após processar TODAS as detecções deste frame, atualiza buffer agrupado  
+            if detections_to_send:
+                quality_score = calculate_image_quality_score(frame_copy)
+                
+                # Rejeita frames com qualidade muito baixa (borrados/estourados)
+                if quality_score < MIN_QUALITY_SCORE:
+                    current_time = time.time()
+                    if current_time - last_log_time >= LOG_INTERVAL:
+                        logger.info(f"🚫 Frame rejeitado por qualidade baixa: score={quality_score:.1f} < {MIN_QUALITY_SCORE}")
+                        last_log_time = current_time
+                    # Não adiciona ao buffer, mas continua processando
+                    time.sleep(0.01)
+                    continue
+                
+                # Cria chave única para este "momento" (agrupa detecções próximas no tempo - janelas de 5s)
+                moment_key = int(current_time / QUALITY_BUFFER_TIME)
+                
+                # Adiciona frame à lista de frames deste momento
+                frame_entry = {
+                    "frame": frame_copy.copy(),
+                    "quality": quality_score,
+                    "first_seen": current_time,
+                    "detections": detections_to_send.copy(),
+                    "has_person": has_person
+                }
+                
+                if moment_key not in detection_buffer:
+                    detection_buffer[moment_key] = [frame_entry]
+                    logger.info(f"🆕 New moment {moment_key}: {len(detections_to_send)} detection(s), quality={quality_score:.1f}")
+                else:
+                    detection_buffer[moment_key].append(frame_entry)
+                    logger.debug(f"➕ Added frame to moment {moment_key}: quality={quality_score:.1f}, "
+                               f"total frames={len(detection_buffer[moment_key])}")
+
+            if detections_to_send:
+                detections_total.inc(len(detections_to_send))
+
+                # Proxy de precisão: média da confiança das detecções
+                avg_conf = float(sum([float(b["confidence"]) for b in detections_to_send]) / len(detections_to_send))
+                precision_metric.set(avg_conf)           
+            # Nenhuma detecção nova
+            else:
+                current_time = time.time()
+                if current_time - last_log_time >= LOG_INTERVAL:
+                    logger.info("ℹ️ No new/updated detections to send, skipping upload")
+                    last_log_time = current_time
+                time.sleep(0.01)
+                continue
+
+            last_upload_end = time.time()
+            
         except Exception as e:
-            print("❌ Upload/publish falhou:", e)
-
-        last_upload_end = time.time()
+            logger.error(f"❌ Worker error: {e}")
+            traceback.print_exc()
+            time.sleep(1)  # Evita loop infinito em caso de erro contínuo
+            continue
 
 
 def main():
-    animal_classes = ["person", "bird", "cat", "dog", "horse", "sheep", 
+    animal_classes = ["bird", "cat", "dog", "horse", "sheep", 
                   "cow", "elephant", "bear", "zebra", "giraffe"]
 
     model = YOLO(MODEL)
     width, height = map(int, RESOLUTION.split("x"))
     
-    print("I'll try to open the videosource")
+    logger.info("I'll try to open the videosource")
     cap = cv2.VideoCapture(SOURCE)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
 
     if not cap.isOpened():
-        print(f"❌ Could not open video source: {SOURCE}")
+        logger.error(f"❌ Could not open video source: {SOURCE}")
+        camera_status.set(0)
         return
-    print("Starting minio client")
+    
+    camera_status.set(1)
+    logger.info("Starting minio client")
     
     # MinIO client
     minio_client = Minio(
@@ -236,13 +383,23 @@ def main():
         secret_key=MINIO_ROOT_PASSWORD,
         secure=False,
     )
-    print('MinIO client criado')
-    print('MINIO_BUCKET', MINIO_BUCKET)
-    print('bucket.exist?', minio_client.bucket_exists(MINIO_BUCKET))
+    camera_status.set(1)
+    logger.info("Starting minio client")
+    
+    # MinIO client
+    minio_client = Minio(
+        MINIO_ENDPOINT,
+        access_key=MINIO_ROOT_USER,
+        secret_key=MINIO_ROOT_PASSWORD,
+        secure=False,
+    )
+    logger.info('MinIO client criado')
+    logger.info(f'MINIO_BUCKET: {MINIO_BUCKET}')
+    logger.info(f'bucket.exist? {minio_client.bucket_exists(MINIO_BUCKET)}')
     if not minio_client.bucket_exists(MINIO_BUCKET):
         minio_client.make_bucket(MINIO_BUCKET)
 
-    print(f"✅ Running detection on source: {SOURCE}")
+    logger.info(f"✅ Running detection on source: {SOURCE}")
     
     latest_frame = [None]     
     frame_lock = Lock()
@@ -251,13 +408,36 @@ def main():
     worker = Thread(target=worker_loop, args=(latest_frame, frame_lock, stop_event, minio_client, model, animal_classes), daemon=True)
     worker.start()
 
+    reconnect_attempts = 0
+    MAX_RECONNECT_ATTEMPTS = 5
+
     while True:
         ret, frame = cap.read()
         
         if not ret:
-            print("⚠️ Frame grab failed, exiting...")
-            break
-
+            logger.warning("⚠️ Frame grab failed, attempting reconnect...")
+            camera_status.set(0)
+            cap.release()
+            
+            reconnect_attempts += 1
+            if reconnect_attempts > MAX_RECONNECT_ATTEMPTS:
+                logger.error(f"❌ Max reconnection attempts ({MAX_RECONNECT_ATTEMPTS}) reached, exiting...")
+                break
+                
+            time.sleep(5)
+            cap = cv2.VideoCapture(SOURCE)
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+            
+            if cap.isOpened():
+                logger.info("✅ Camera reconnected successfully")
+                camera_status.set(1)
+                reconnect_attempts = 0
+            continue
+        
+        reconnect_attempts = 0  # Reset on successful read
+        camera_status.set(1)
+        
         with frame_lock:
             latest_frame[0] = frame 
 
