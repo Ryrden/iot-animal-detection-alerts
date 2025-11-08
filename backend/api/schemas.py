@@ -31,26 +31,31 @@ class WeatherInfo(BaseModel):
     temperature: Optional[float]
     condition: Optional[str]
 
-# Schema para lista (histórico) - dados essenciais apenas
-class DetectionSummary(BaseModel):
+# Schema para uma detecção individual (objeto detectado)
+class DetectedObject(BaseModel):
     id: str
     species: str
+    confidence: float
+    bbox: Optional[str] = None
+
+# Schema para lista (histórico) - agrupado por Capture
+class DetectionSummary(BaseModel):
+    capture_id: str
     timestamp: str
     image: Optional[str]
     camera: Optional[str]
     location: Optional[str]
-    confidence: float
+    detections: List[DetectedObject]  # Lista de objetos detectados nesta captura
 
 # Schema para detalhes completos (modal/página de detalhes)
 class DetectionDetails(BaseModel):
-    id: str
-    species: str
+    capture_id: str
     timestamp: str
     image: Optional[str]
     camera: Optional[str]
     weather: Optional[dict]
     location: Optional[str]
-    confidence: float
+    detections: List[DetectedObject]  # Lista de objetos detectados nesta captura
 
 class DetectionListResponse(BaseModel):
     items: List[DetectionSummary]

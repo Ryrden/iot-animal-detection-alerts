@@ -43,10 +43,15 @@ export function DetectionModal({
               </>
             ) : (
               <>
-                Detecção de {detection.species}
-                <Badge variant="secondary">
-                  {(detection.confidence * 100).toFixed(1)}% confiança
-                </Badge>
+                Detecção{detection.detections.length > 1 ? 's' : ''} de{' '}
+                {detection.detections.map((d) => d.species).join(', ')}
+                <div className="flex gap-1">
+                  {detection.detections.map((d, idx) => (
+                    <Badge key={idx} variant="secondary">
+                      {(d.confidence * 100).toFixed(1)}%
+                    </Badge>
+                  ))}
+                </div>
               </>
             )}
           </DialogTitle>
@@ -62,7 +67,7 @@ export function DetectionModal({
                 <div className="space-y-4">
                   <img
                     src={buildImageUrl(detection.image) || '/placeholder.svg'}
-                    alt={`Detecção de ${detection.species}`}
+                    alt={`Detecção de ${detection.detections.map(d => d.species).join(', ')}`}
                     className="w-full rounded-lg shadow-card"
                   />
                 </div>

@@ -55,7 +55,7 @@ const Index = () => {
 
   const handleDetectionClick = async (detection: DetectionSummary) => {
     setModalOpen(true);
-    await fetchDetectionById(detection.id);
+    await fetchDetectionById(detection.capture_id);
   };
 
   const handleSearch = () => {

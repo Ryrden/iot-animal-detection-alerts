@@ -14,26 +14,34 @@ export interface HourlyMetric {
   detections: number;
 }
 
+// Objeto detectado individual (pode ter múltiplos por captura)
+export interface DetectedObject {
+  id: string;
+  species: string;
+  confidence: number; // 0..1
+  bbox: number[];
+}
+
 // Tipo para lista (histórico) - dados essenciais apenas
 export interface DetectionSummary {
   id: string;
-  species: string;
+  capture_id: string;
   timestamp: string; // ISO-8601 UTC
   image?: string;
   camera?: string;
   location?: string;
-  confidence: number; // 0..1
+  detections: DetectedObject[];
 }
 
 // Tipo para detalhes completos (modal/página de detalhes)
 export interface DetectionDetails {
   id: string;
-  species: string;
+  capture_id: string;
   timestamp: string; // ISO-8601 UTC
   image?: string;
   camera?: string;
   location?: string;
-  confidence: number; // 0..1
+  detections: DetectedObject[];
   weather?: { temperature: number; condition: string };
 }
 

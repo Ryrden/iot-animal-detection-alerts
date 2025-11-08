@@ -1,8 +1,8 @@
-from queries.detection_queries import get_detections_with_count
+from queries.detection_queries import get_captures_with_detections, get_capture_by_id
 from sqlalchemy.orm import Session
 from datetime import datetime
 from fastapi import HTTPException
-from schemas import DetectionListResponse, DetectionSummary, DetectionDetails
+from schemas import DetectionListResponse, DetectionSummary, DetectionDetails, DetectedObject
 
 def fetch_detections(db: Session, skip: int, limit: int, page: int, limit_per_page: int,
                      species: str = None, from_: str = None, to: str = None) -> DetectionListResponse:
@@ -10,21 +10,31 @@ def fetch_detections(db: Session, skip: int, limit: int, page: int, limit_per_pa
     from_dt = datetime.fromisoformat(from_) if from_ else None
     to_dt = datetime.fromisoformat(to) if to else None
 
-    detections_query, total_count = get_detections_with_count(
+    captures, total_count = get_captures_with_detections(
         db, skip=skip, limit=limit, species=species, from_dt=from_dt, to_dt=to_dt
     )
 
     items = []
-    for det in detections_query:
-        items.append(
-            DetectionSummary(
+    for capture in captures:
+        # Agrupa todas as detecções desta captura
+        detected_objects = [
+            DetectedObject(
                 id=str(det.id),
                 species=det.species_label,
-                timestamp=det.capture.captured_at.isoformat(),
-                image=det.capture.image.id if det.capture.image else None,
-                camera=det.capture.camera.code if det.capture.camera else None,
-                location=det.capture.location,
                 confidence=det.confidence,
+                bbox=det.bbox
+            )
+            for det in capture.detections
+        ]
+        
+        items.append(
+            DetectionSummary(
+                capture_id=str(capture.id),
+                timestamp=capture.captured_at.isoformat(),
+                image=capture.image.id if capture.image else None,
+                camera=capture.camera.code if capture.camera else None,
+                location=capture.location,
+                detections=detected_objects
             )
         )
 
@@ -37,21 +47,30 @@ def fetch_detections(db: Session, skip: int, limit: int, page: int, limit_per_pa
         totalPages=totalPages
     )
 
-def fetch_detection_by_id(db: Session, detection_id: str) -> DetectionDetails:
-    from queries.detection_queries import get_detection_by_id
+def fetch_detection_by_id(db: Session, capture_id: str) -> DetectionDetails:
     
-    det = get_detection_by_id(db, detection_id)
-    if not det:
-        raise HTTPException(status_code=404, detail="Detection not found")
+    capture = get_capture_by_id(db, capture_id)
+    if not capture:
+        raise HTTPException(status_code=404, detail="Capture not found")
+    
+    # Agrupa todas as detecções desta captura
+    detected_objects = [
+        DetectedObject(
+            id=str(det.id),
+            species=det.species_label,
+            confidence=det.confidence,
+            bbox=det.bbox
+        )
+        for det in capture.detections
+    ]
     
     return DetectionDetails(
-        id=str(det.id),
-        species=det.species_label,
-        timestamp=det.capture.captured_at.isoformat(),
-        image=det.capture.image.id if det.capture.image else None,
-        camera=det.capture.camera.code if det.capture.camera else None,
-        weather={"temperature": getattr(det.capture, "temperature", None),
-                 "condition": getattr(det.capture, "weather", None)},
-        location=det.capture.location,
-        confidence=det.confidence,
+        capture_id=str(capture.id),
+        timestamp=capture.captured_at.isoformat(),
+        image=capture.image.id if capture.image else None,
+        camera=capture.camera.code if capture.camera else None,
+        weather={"temperature": getattr(capture, "temperature", None),
+                 "condition": getattr(capture, "weather", None)},
+        location=capture.location,
+        detections=detected_objects
     )

@@ -61,18 +61,26 @@ export function DetectionGrid({
               <div className="space-y-3">
                 <img
                   src={buildImageUrl(detection.image) || '/placeholder.svg'}
-                  alt={`Detecção de ${detection.species}`}
+                  alt={`Detecção de ${detection.detections.map(d => d.species).join(', ')}`}
                   className="w-full h-40 object-cover rounded-lg"
                 />
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Badge className="bg-forest text-white">
-                      {detection.species}
-                    </Badge>
-                    <Badge variant="outline">
-                      {(detection.confidence * 100).toFixed(0)}%
-                    </Badge>
+                  <div className="flex items-center justify-between flex-wrap gap-1">
+                    <div className="flex gap-1 flex-wrap">
+                      {detection.detections.map((d, idx) => (
+                        <Badge key={idx} className="bg-forest text-white">
+                          {d.species}
+                        </Badge>
+                      ))}
+                    </div>
+                    <div className="flex gap-1">
+                      {detection.detections.map((d, idx) => (
+                        <Badge key={idx} variant="outline">
+                          {(d.confidence * 100).toFixed(0)}%
+                        </Badge>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="space-y-1">
