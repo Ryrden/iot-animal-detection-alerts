@@ -6,14 +6,14 @@ DROP TABLE IF EXISTS camera CASCADE;
 DROP TABLE IF EXISTS species CASCADE;
 
 -- Camera table
-CREATE TABLE camera (
+CREATE TABLE IF NOT EXISTS camera (
     id   UUID PRIMARY KEY,
     ip   TEXT NOT NULL,
     code TEXT
 );
 
 -- Image table 
-CREATE TABLE image (
+CREATE TABLE IF NOT EXISTS image (
     id                  TEXT PRIMARY KEY,  -- filename from MinIO (e.g., "20241007T120315Z_a1b2c3d4.jpg")
     image_url_raw       TEXT UNIQUE NOT NULL,
     image_url_processed TEXT,
@@ -21,7 +21,7 @@ CREATE TABLE image (
 );
 
 -- Capture table
-CREATE TABLE capture (
+CREATE TABLE IF NOT EXISTS capture (
     id          UUID PRIMARY KEY,
     camera_id   UUID REFERENCES camera(id) ON DELETE SET NULL,
     image_id    TEXT UNIQUE NOT NULL REFERENCES image(id) ON DELETE CASCADE,
@@ -31,12 +31,12 @@ CREATE TABLE capture (
 );
 
 -- Species table
-CREATE TABLE species (
+CREATE TABLE IF NOT EXISTS species (
     label TEXT PRIMARY KEY
 );
 
 -- Detection table
-CREATE TABLE detection (
+CREATE TABLE IF NOT EXISTS detection (
     id            UUID PRIMARY KEY,
     species_label TEXT REFERENCES species(label) ON DELETE SET NULL,
     capture_id    UUID NOT NULL REFERENCES capture(id) ON DELETE CASCADE,

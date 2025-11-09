@@ -54,6 +54,11 @@ services:
       MQTT_BROKER: ${MQTT_BROKER}
       MQTT_PORT: 5273
       MINIO_BUCKET: detections
+      # Variáveis para Alembic migrations
+      DB_HOST: timescaledb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
     ports:
       - "3333:3333"
   
