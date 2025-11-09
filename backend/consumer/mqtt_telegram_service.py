@@ -43,10 +43,18 @@ def format_caption(payload):
     date = timestamp_obj.strftime("%d/%m/%Y")
     hour = timestamp_obj.strftime("%H:%M:%S")
     location = payload.get("location", "")
-    detections = payload.get("objects")
-    animals = [detection['label'] for detection in detections] 
+    detections = payload.get("objects", [])
     
-    caption = f"{animals}\n📅  {date}\n🕒  {hour}\n📍  {location}"
+    # Formata animais com confiança
+    animals_info = []
+    for detection in detections:
+        label = detection.get('label', 'unknown')
+        confidence = detection.get('confidence', 0.0)
+        animals_info.append(f"{label} ({confidence:.1%})")
+    
+    animals_str = ", ".join(animals_info) if animals_info else "Nenhum animal detectado"
+    
+    caption = f"🐾 {animals_str}\n📅 {date}\n🕒 {hour}\n📍 {location}"
     
     return caption
 
@@ -83,7 +91,9 @@ async def fetch_image(image_key, max_retries = 3):
 
 
 async def send_message(payload):
-    logger.info(f"📨 [MQTT] Recebido: {payload}")
+    detections = payload.get("objects", [])
+    detections_summary = ", ".join([f"{d.get('label', '?')}({d.get('confidence', 0):.2f})" for d in detections])
+    logger.info(f"📨 [MQTT] Recebido: {len(detections)} detecção(ões) [{detections_summary}] - Frame: {payload.get('frame_id', '?')}")
     
     image_key = payload.get("image_url_raw")
     image_bytes = await fetch_image(image_key)
@@ -103,7 +113,7 @@ async def send_message(payload):
         try:
             async with limiter:
                 await app.bot.send_photo(chat_id=CHAT_ID, photo=image_bytes, caption=caption)
-            logger.info(f"✅ Mensagem enviada com sucesso.")
+            logger.info(f"✅ Mensagem enviada com sucesso para {CHAT_ID} - {detections_summary}")
             sent = True
 
         except TimedOut as e:
@@ -119,9 +129,9 @@ async def send_message(payload):
             logger.error(f"❌ Erro inesperado ao enviar msg:\n{e}")
             
             if "file must be non-empty" in str(e).lower():
-                logger.info(f"🔁 Tentando re-obter a imagem do S3...")
+                logger.info(f"🔁 Tentando re-obter a imagem do backend...")
                 try:
-                    image_bytes = await fetch_image_minio(image_key)
+                    image_bytes = await fetch_image(image_key)
                     if not image_bytes:
                         logger.error(f"❌ Re-fetch falhou, descartando mensagem.")
                         return
@@ -152,7 +162,10 @@ def on_connect(client, userdata, flags, rc):
 
 def on_message(client, userdata, message):
     payload = json.loads(message.payload.decode())
-    logger.info(f"📨 Alert payload: {payload}")
+    detections = payload.get("objects", [])
+    det_count = len(detections)
+    det_labels = [d.get('label', '?') for d in detections]
+    logger.info(f"� [MQTT] Novo alerta: {det_count} detecção(ões) - {det_labels} - Frame: {payload.get('frame_id', '?')}")
     
     run_coroutine_threadsafe(message_queue.put(payload), loop)
 

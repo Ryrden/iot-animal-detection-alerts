@@ -63,7 +63,7 @@ services:
       - "3333:3333"
     command: >
       sh -c "python run_migrations.py &&
-             psql postgresql://postgres:postgres@timescaledb:5432/postgres -c \"CREATE EXTENSION IF NOT EXISTS pgcrypto; INSERT INTO users (username, password_hash) VALUES ('admin', crypt('admin', gen_salt('bf'))) ON CONFLICT (username) DO NOTHING;\" &&
+             psql postgresql://postgres:postgres@timescaledb:5432/postgres -c \"CREATE EXTENSION IF NOT EXISTS pgcrypto; INSERT INTO users (id, username, password_hash, created_at) VALUES (gen_random_uuid(), 'admin', crypt('admin', gen_salt('bf')), NOW()) ON CONFLICT (username) DO NOTHING;\" &&
              uvicorn main:app --host 0.0.0.0 --port 3333"
   
   analytics:

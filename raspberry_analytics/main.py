@@ -41,7 +41,7 @@ QUALITY_BUFFER_TIME = 5.0  # Acumula detecções por 5 segundos
 MIN_QUALITY_SCORE = 30.0  # Score mínimo de qualidade para aceitar frame (0-100)
 MAX_UPLOADS_PER_MOMENT = 2  # Envia apenas as 2 melhores fotos por momento
 
-MIN_CONFIDENCE = 0.8 
+MIN_CONFIDENCE = 0.55
 BLUR_THRESHOLD = 80.0
 DARK_THRESHOLD = 50
 
@@ -59,6 +59,7 @@ logger = logging.getLogger(__name__)
 
 last_sent_tracks = {}
 sent_track_ids = set()
+buffered_track_ids = set()  # Track IDs que já estão no buffer aguardando upload
 recent_detections = deque(maxlen=100)
 detection_buffer = {}  # Agrupa detecções: {moment_key: [{"frame": ..., "detections": [...], "has_person": bool, "quality": score}, ...]}
 track_lock = Lock()
@@ -161,7 +162,7 @@ def upload_detection(frame, detections_to_send, has_person, minio_client, curren
 
 
 def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, model, animal_classes):
-    global last_sent_tracks, sent_track_ids, track_lock, recent_detections, detection_buffer
+    global last_sent_tracks, sent_track_ids, buffered_track_ids, track_lock, recent_detections, detection_buffer
 
     tracker_config = "bytetrack.yaml"
     last_upload_end = 0.0
@@ -215,9 +216,17 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
                             minio_client, now
                         )
                         
-                        # Marca todos os track_ids como enviados
+                        # Atualiza last_upload_end para respeitar o intervalo
+                        last_upload_end = time.time()
+                        
+                        # Marca todos os track_ids como enviados E remove do buffer
                         for det in all_detections:
                             sent_track_ids.add(det["track_id"])
+                            buffered_track_ids.discard(det["track_id"])  # Remove do buffer após enviar
+                        
+                        # Respeita o intervalo entre uploads sucessivos
+                        if idx < len(best_frames):
+                            time.sleep(INTERVAL)
             
             cooldown_until = last_upload_end + INTERVAL
             if now < cooldown_until:
@@ -278,10 +287,12 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
                         continue
 
                     if conf < MIN_CONFIDENCE:
-                        logger.debug(f"⚠️ {label} below confidence threshold: {conf:.2f} < {MIN_CONFIDENCE}")
+                        logger.info(f"🚫 {label} descartado por confiança baixa: {conf:.2f} < {MIN_CONFIDENCE} (ID={track_id})")
                         continue
                     
-                    if track_id in sent_track_ids:
+                    # Verifica se já foi enviado OU já está no buffer aguardando
+                    if track_id in sent_track_ids or track_id in buffered_track_ids:
+                        logger.debug(f"⏭️ Track ID {track_id} ({label}) já processado/bufferizado, ignorando")
                         continue
 
                     # Fallback IoU: evita reenvio se mesmo label + bbox muito parecido
@@ -301,6 +312,9 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
                         "confidence": conf,
                         "bbox": bbox
                     })
+                    
+                    # Marca como bufferizado para evitar duplicatas
+                    buffered_track_ids.add(track_id)
 
                     recent_detections.append({
                         "label": label,
@@ -356,8 +370,6 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
                     last_log_time = current_time
                 time.sleep(0.01)
                 continue
-
-            last_upload_end = time.time()
             
         except Exception as e:
             logger.error(f"❌ Worker error: {e}")
@@ -367,8 +379,7 @@ def worker_loop(latest_frame_container, frame_lock, stop_event, minio_client, mo
 
 
 def main():
-    animal_classes = ["bird", "cat", "dog", "horse", "sheep", 
-                  "cow", "elephant", "bear", "zebra", "giraffe"]
+    animal_classes = ["bird", "cat", "dog"]
 
     model = YOLO(MODEL)
     width, height = map(int, RESOLUTION.split("x"))
