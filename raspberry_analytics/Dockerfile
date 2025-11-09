@@ -1,36 +1,19 @@
-FROM python:3.11-slim AS builder
-
-# Set working directory
+FROM ultralytics/ultralytics:latest-nvidia-cuda
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y \
-    libgl1 \
-    libglib2.0-0 \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy requirements and install
-COPY raspberry_analytics/requirements.txt .
-RUN python -m venv /venv \
-    && /venv/bin/pip install --upgrade pip \
-    && /venv/bin/pip install --no-cache-dir -r requirements.txt
+COPY main.py image_processing.py bytetrack.yaml ./
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
+# Cria pasta e copia modelos
+RUN mkdir -p /app/models
+COPY models/yolov8m.pt models/yolov8m-face.pt /app/models/
 
-FROM python:3.11-slim
+VOLUME /app/models
+EXPOSE 8000
 
-WORKDIR /app
-
-RUN apt-get update && apt-get install -y \
-    libgl1 \
-    libglib2.0-0 \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=builder /venv /venv
-
-COPY raspberry_analytics/ .
-
-ENV PATH="/venv/bin:$PATH"
-
-EXPOSE 7273
-
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["python", "-u", "main.py"]

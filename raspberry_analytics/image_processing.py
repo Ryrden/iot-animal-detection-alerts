@@ -5,10 +5,12 @@ import numpy as np
 import random
 import cv2
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
-model = YOLO("yolov8m-face.pt") 
+FACE_MODEL_PATH = os.path.join(os.path.dirname(__file__), "yolov8m-face.pt")
+model = YOLO("/app/models/yolov8m-face.pt")  # Ultralytics baixa automaticamente se não existir
 
 def face_detection_blur(data_stream, blur_radius=20, conf_threshold=0.3):
     img_open = Image.open(data_stream).convert("RGB")

@@ -15,7 +15,7 @@ from image_processing import face_detection_blur, annotate_image, is_blurry, is_
 from prometheus_client import start_http_server, Counter, Histogram, Gauge
 import traceback
 
-MODEL = os.getenv("DETECTION_MODEL", "yolov8m.pt")
+MODEL = "/app/models/" + os.getenv("DETECTION_MODEL", "yolov8m.pt")
 SOURCE = os.getenv("VIDEO_SOURCE", "")
 RESOLUTION = "640x480"
 INTERVAL = 1.0
