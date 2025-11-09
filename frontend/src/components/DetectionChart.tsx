@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell } from "recharts";
 import { DetectionChartSkeleton } from "@/components/skeletons";
 import { ErrorState } from "@/components/ErrorState";
+import { EmptyState } from "@/components/EmptyState";
 
 interface DetectionChartProps {
   type: "species" | "timeline";
@@ -48,7 +49,12 @@ export function DetectionChart({ type, data, loading = false, error = null, onRe
     );
   }
 
-  if (!data || data.length === 0) {
+  // Verifica se não há dados ou se todos os valores são zero
+  const hasNoData = !data || data.length === 0 || 
+    (type === "timeline" && data.every((item: any) => item.detections === 0)) ||
+    (type === "species" && data.every((item: any) => item.count === 0));
+
+  if (hasNoData) {
     return (
       <Card className={colSpan}>
         <CardHeader>
@@ -57,11 +63,14 @@ export function DetectionChart({ type, data, loading = false, error = null, onRe
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <ErrorState
-            title="Sem Dados Disponíveis"
-            message="Não há dados suficientes para exibir este gráfico."
-            type="not-found"
-            className="border-0 bg-transparent"
+          <EmptyState
+            title="Nenhum dado encontrado"
+            message={
+              type === "species" 
+                ? "Ainda não há detecções de espécies registradas."
+                : "Não há detecções nas últimas 24 horas."
+            }
+            icon="chart"
           />
         </CardContent>
       </Card>

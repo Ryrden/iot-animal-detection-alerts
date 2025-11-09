@@ -1,4 +1,5 @@
 import { ErrorState } from "@/components/ErrorState";
+import { EmptyState } from "@/components/EmptyState";
 import { DetectionGridSkeleton } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,10 +39,10 @@ export function DetectionGrid({
 
   if (!detections.length) {
     return (
-      <ErrorState
-        title="Nenhuma Detecção Encontrada"
-        message="Não há detecções disponíveis para os filtros selecionados."
-        type="not-found"
+      <EmptyState
+        title="Nenhuma detecção encontrada"
+        message="Não há detecções disponíveis para os filtros selecionados. Tente ajustar os critérios de busca."
+        icon="search"
       />
     );
   }
