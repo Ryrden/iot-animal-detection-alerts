@@ -1,4 +1,3 @@
-version: '3'
 include:
   - path: ./compose-observability.yml
 
