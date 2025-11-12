@@ -14,8 +14,8 @@ else
 fi
 
 # Modelos (você pode sobrescrever com -e DETECTION_MODEL=...)
-export DETECTION_MODEL=${DETECTION_MODEL:-/app/models/yolov8m.pt}
-export FACE_MODEL=${FACE_MODEL:-/app/models/yolov8m-face.pt}
+export DETECTION_MODEL=${DETECTION_MODEL:-/app/models/yolov11x.pt}
+export FACE_MODEL=${FACE_MODEL:-/app/models/yolov11x-face.pt}
 
 echo "Modelo principal: $DETECTION_MODEL"
 echo "Modelo face: $FACE_MODEL"

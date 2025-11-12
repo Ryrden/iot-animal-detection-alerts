@@ -10,7 +10,7 @@ RUN chmod +x /entrypoint.sh
 
 # Cria pasta e copia modelos
 RUN mkdir -p /app/models
-COPY models/yolov8m.pt models/yolov8m-face.pt /app/models/
+COPY models/yolov11x.pt models/yolov8m-face.pt /app/models/
 
 VOLUME /app/models
 EXPOSE 8000

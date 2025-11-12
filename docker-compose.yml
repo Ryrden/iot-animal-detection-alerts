@@ -85,16 +85,17 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: detections
-      DETECTION_MODEL: ${DETECTION_MODEL:-yolov8m.pt}
+      DETECTION_MODEL: ${DETECTION_MODEL:-yolov11x.pt}
       VIDEO_SOURCE: ${VIDEO_SOURCE}
 
-    runtime: nvidia                    
-    deploy:                           
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
+    # GPU support (uncomment if you have NVIDIA Container Toolkit installed)
+    # runtime: nvidia                    
+    # deploy:                           
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
     volumes:
       - ./raspberry_analytics/models:/app/models     
