@@ -6,6 +6,7 @@ import paho.mqtt.client as mqtt
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 from uuid import uuid4
+from prometheus_client import start_http_server, Counter, Gauge, Histogram
 
 # Import your models and DB session
 from db import SessionLocal, engine, Base
@@ -15,6 +16,17 @@ MQTT_BROKER = os.getenv("MQTT_BROKER", "mqtt-broker")
 # MQTT_BROKER = os.getenv("MQTT_BROKER", "andromeda.lasdpc.icmc.usp.br")
 MQTT_PORT = int(os.getenv("MQTT_PORT", 5273))
 MQTT_TOPIC = os.getenv("MQTT_TOPIC", "icmc/fauna/detections")
+
+# Prometheus Metrics
+messages_received = Counter("consumer_mqtt_messages_received_total", "Total de mensagens MQTT recebidas")
+messages_processed = Counter("consumer_mqtt_messages_processed_total", "Mensagens processadas com sucesso")
+messages_failed = Counter("consumer_mqtt_messages_failed_total", "Mensagens que falharam ao processar")
+db_inserts = Counter("consumer_db_inserts_total", "Inserções no banco de dados", ["table"])
+processing_latency = Histogram("consumer_processing_latency_seconds", "Tempo para processar mensagem MQTT")
+last_message_time = Gauge("consumer_last_message_timestamp", "Timestamp da última mensagem recebida")
+mqtt_connected = Gauge("consumer_mqtt_connected", "Status da conexão MQTT (1=conectado, 0=desconectado)")
+detections_by_species = Counter("consumer_detections_by_species_total", "Total de detecções por espécie", ["species"])
+notifications_published = Counter("consumer_notifications_published_total", "Notificações publicadas no tópico")
 
 # Ensure DB tables exist
 Base.metadata.create_all(bind=engine)
@@ -30,6 +42,7 @@ def get_or_create_camera(session: Session, cam_ip: str, code: str = None):
         camera = Camera(id=uuid4(), ip=cam_ip, code=code)
         session.add(camera)
         session.commit()
+        db_inserts.labels(table="camera").inc()
         print(f"📷 Nova câmera inserida: {camera.id} ({camera.ip}, code={code})")
     elif code and camera.code != code:
         camera.code = code
@@ -43,6 +56,7 @@ def create_image(session: Session, image_url_raw: str):
     image = Image(id=image_url_raw, image_url_raw=image_url_raw)
     session.add(image)
     session.commit()
+    db_inserts.labels(table="image").inc()
     print(f"🖼️ Image inserida: {image.id}")
     return image
 
@@ -67,6 +81,7 @@ def create_capture(session: Session, camera: Camera, image: Image, timestamp: st
     )
     session.add(capture)
     session.commit()
+    db_inserts.labels(table="capture").inc()
     print(f"📦 Capture inserida: {capture.id} (location={location}, temp={temperature}°C, weather={weather_condition})")
     return capture
 
@@ -77,6 +92,7 @@ def get_or_create_species(session: Session, label:str):
         species = Species(label=label)
         session.add(species)
         session.commit()
+        db_inserts.labels(table="species").inc()
         print(f"🦋 Nova espécie inserida: {species.label}")
     return species
 
@@ -87,19 +103,31 @@ def create_detection(session: Session, species:Species, capture: Capture, confid
     detection = Detection(species_label=species.label, capture_id=capture.id, confidence=confidence, bbox=bbox_string)
     session.add(detection)
     session.commit()
+    db_inserts.labels(table="detection").inc()
+    detections_by_species.labels(species=species.label).inc()
     print(f"📦 Detection inserida: {detection.id}")
     return detection
 
 
 def on_connect(client, userdata, flags, rc):
     print(f"✅ MQTT conectado com código {rc}")
-    client.subscribe(MQTT_TOPIC)
-    print("📡 Subscribed to:", MQTT_TOPIC)
+    if rc == 0:
+        mqtt_connected.set(1)
+        client.subscribe(MQTT_TOPIC)
+        print("📡 Subscribed to:", MQTT_TOPIC)
+    else:
+        mqtt_connected.set(0)
+        print(f"❌ Falha na conexão MQTT, código: {rc}")
 
 
 def on_message(client, userdata, msg):
+    messages_received.inc()
+    last_message_time.set(time.time())
+    
     print(f"📩 Mensagem recebida no tópico {msg.topic}")
     session = SessionLocal()
+    start_time = time.time()
+    
     try:
         payload = json.loads(msg.payload.decode())
         print("Detection payload:", payload)
@@ -138,13 +166,20 @@ def on_message(client, userdata, msg):
 
         # Publish to Notifications topic 
         client.publish("icmc/fauna/notifications", json.dumps(payload), 2)
+        notifications_published.inc()
+        
+        messages_processed.inc()
+        processing_latency.observe(time.time() - start_time)
 
     except json.JSONDecodeError as e:
+        messages_failed.inc()
         print("⚠️ Erro ao decodificar JSON do payload")
     except SQLAlchemyError as e:
+        messages_failed.inc()
         print("⚠️ Erro de banco de dados:", e)
         session.rollback()
     except Exception as e:
+        messages_failed.inc()
         print("⚠️ Erro ao processar mensagem MQTT:", e)
         session.rollback()
     finally:
@@ -164,6 +199,10 @@ def init_mqtt():
 
 if __name__ == "__main__":
     print("🚀 Starting MQTT consumer...")
+    # Inicia servidor Prometheus na porta 8001
+    start_http_server(8001)
+    print("📊 Prometheus metrics server started on port 8001")
+    
     init_mqtt()
     try:
         while True:

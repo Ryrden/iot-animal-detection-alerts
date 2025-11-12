@@ -404,7 +404,7 @@ def main():
         secret_key=MINIO_ROOT_PASSWORD,
         secure=False,
     )
-    camera_status.set(1)
+    
     logger.info("Starting minio client")
     
     # MinIO client
@@ -456,7 +456,7 @@ def main():
                 reconnect_attempts = 0
             continue
         
-        reconnect_attempts = 0  # Reset on successful read
+        reconnect_attempts = 0
         camera_status.set(1)
         
         with frame_lock:

@@ -122,7 +122,7 @@
           "refId": "A"
         }
       ],
-      "title": "Total requests per minute",
+      "title": "Total de Requisições por Minuto",
       "type": "timeseries"
     },
     {
@@ -257,7 +257,7 @@
           "refId": "A"
         }
       ],
-      "title": "Request per minute",
+      "title": "Requisições por Minuto",
       "type": "timeseries"
     },
     {
@@ -377,7 +377,7 @@
           "refId": "A"
         }
       ],
-      "title": "Errors per second",
+      "title": "Erros por Segundo",
       "type": "timeseries"
     },
     {
@@ -482,7 +482,7 @@
           "refId": "A"
         }
       ],
-      "title": "Average response time",
+      "title": "Tempo Médio de Resposta",
       "type": "timeseries"
     },
     {
@@ -589,7 +589,7 @@
           "refId": "A"
         }
       ],
-      "title": "Request duration [s] - p50",
+      "title": "Duração da Requisição [s] - p50",
       "type": "timeseries"
     },
     {
@@ -691,7 +691,7 @@
           "refId": "A"
         }
       ],
-      "title": "Memory usage",
+      "title": "Uso de Memória",
       "type": "timeseries"
     },
     {
@@ -794,7 +794,7 @@
           "refId": "A"
         }
       ],
-      "title": "CPU usage",
+      "title": "Uso de CPU",
       "type": "timeseries"
     },
     {
@@ -914,7 +914,7 @@
           "refId": "A"
         }
       ],
-      "title": "Requests under 100ms",
+      "title": "Requisições abaixo de 100ms",
       "type": "timeseries"
     },
     {
@@ -1019,7 +1019,7 @@
           "refId": "A"
         }
       ],
-      "title": "Request duration [s] - p90",
+      "title": "Duração da Requisição [s] - p90",
       "type": "timeseries"
     }
   ],
@@ -1051,7 +1051,7 @@
     ]
   },
   "timezone": "",
-  "title": "Fauna ICMC API Dashboard",
+  "title": "ICMC Fauna - API Performance",
   "uid": "_eX4mpl3",
   "version": 5,
   "weekStart": ""

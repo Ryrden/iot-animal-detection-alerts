@@ -4,6 +4,7 @@ sqlalchemy
 psycopg2-binary
 python-dotenv
 prometheus-fastapi-instrumentator
+prometheus-client
 python-telegram-bot
 aiolimiter
 requests

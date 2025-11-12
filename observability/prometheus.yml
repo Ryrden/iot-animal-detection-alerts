@@ -5,19 +5,68 @@ scrape_configs:
    static_configs:
     - targets:
        - prometheus:9090
+ 
  - job_name: 'mosquitto-exporter'
    static_configs:
     - targets: ['mosquitto-exporter:9234']
       labels:
         group: 'mosquitto-exporter'
+        service: 'mqtt-broker'
+        layer: 'edge'
    metrics_path: '/metrics'
    scheme: 'http'
+ 
  - job_name: 'api'
    scrape_interval: 5s
    static_configs:
     - targets: ['backend:3333']
+      labels:
+        service: 'backend'
+        layer: 'edge'
+ 
+ - job_name: 'consumer-mqtt'
+   scrape_interval: 5s
+   static_configs:
+    - targets: ['consumer:8001']
+      labels:
+        service: 'consumer-mqtt'
+        layer: 'edge'
+ 
+ - job_name: 'consumer-telegram'
+   scrape_interval: 5s
+   static_configs:
+    - targets: ['consumer:8002']
+      labels:
+        service: 'consumer-telegram'
+        layer: 'edge'
+ 
+ - job_name: 'analytics'
+   scrape_interval: 5s
+   static_configs:
+    - targets: ['analytics:8000']
+      labels:
+        service: 'analytics'
+        layer: 'edge'
+ 
+ - job_name: 'minio'
+   metrics_path: /minio/v2/metrics/cluster
+   scrape_interval: 15s
+   scheme: http
+   bearer_token_file: /dev/null
+   static_configs:
+    - targets: ['minio:9000']
+      labels:
+        service: 'minio'
+        layer: 'edge'
+   metric_relabel_configs:
+    - source_labels: [__name__]
+      regex: 'minio_.*'
+      action: keep
+ 
  - job_name: timescaledb
    static_configs:
     - targets: ["timescaledb-exporter:9187"]
       labels:
         group: 'timescaledb'
+        service: 'timescaledb'
+        layer: 'edge'

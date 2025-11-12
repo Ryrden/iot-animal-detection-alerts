@@ -15,4 +15,6 @@ COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 RUN find /usr/local -type f -name '*.pyc' -delete \
  && rm -rf /root/.cache
 
+EXPOSE 8001 8002
+
 CMD ["/usr/bin/supervisord"]
