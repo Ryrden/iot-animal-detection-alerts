@@ -16,7 +16,8 @@
   - [🚀 Como Executar o Projeto](#-como-executar-o-projeto)
     - [1. Clone este repositório](#1-clone-este-repositório)
     - [2. Configure as variáveis de ambiente](#2-configure-as-variáveis-de-ambiente)
-    - [3. Execute o sistema completo](#3-execute-o-sistema-completo)
+    - [3. Baixe os Modelos de IA](#3-baixe-os-modelos-de-ia)
+    - [4. Execute o sistema completo](#4-execute-o-sistema-completo)
     - [5. Acesse os serviços](#5-acesse-os-serviços)
     - [6. Login padrão](#6-login-padrão)
   - [📁 Estrutura de Pastas](#-estrutura-de-pastas)
@@ -81,7 +82,13 @@ TELEGRAM_TOKEN=seu_token_do_bot
 CHAT_ID=seu_chat_id
 ```
 
-### 3. Execute o sistema completo
+### 3. Baixe os Modelos de IA
+
+Baixe o modelo YOLO v11 e coloque-os na pasta `raspberry_analytics/models/`.
+
+- YOLO v11: [Link para download](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11x.pt)
+
+### 4. Execute o sistema completo
 
 ```bash
 docker compose up --build -d
