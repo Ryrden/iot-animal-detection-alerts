@@ -162,8 +162,8 @@ class DatabaseSeeder:
         try:
             data_stream = io.BytesIO(image_data)
             self.minio_client.put_object(
-                MINIO_CONFIG["bucket"],
-                filename,
+                bucket_name=MINIO_CONFIG["bucket"],
+                object_name=filename,
                 data=data_stream,
                 length=len(image_data),
                 content_type="image/jpeg"

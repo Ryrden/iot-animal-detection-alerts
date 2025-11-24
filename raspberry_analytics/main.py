@@ -129,8 +129,8 @@ def upload_detection(frame, detections_to_send, has_person, minio_client, curren
 
     try:
         minio_client.put_object(
-            MINIO_BUCKET,
-            file_name,
+            bucket_name=MINIO_BUCKET,
+            object_name=file_name,
             data=processed_stream,
             length=length,
             content_type="image/jpeg",
@@ -399,26 +399,16 @@ def main():
     
     # MinIO client
     minio_client = Minio(
-        MINIO_ENDPOINT,
-        access_key=MINIO_ROOT_USER,
-        secret_key=MINIO_ROOT_PASSWORD,
-        secure=False,
-    )
-    
-    logger.info("Starting minio client")
-    
-    # MinIO client
-    minio_client = Minio(
-        MINIO_ENDPOINT,
+        endpoint=MINIO_ENDPOINT,
         access_key=MINIO_ROOT_USER,
         secret_key=MINIO_ROOT_PASSWORD,
         secure=False,
     )
     logger.info('MinIO client criado')
     logger.info(f'MINIO_BUCKET: {MINIO_BUCKET}')
-    logger.info(f'bucket.exist? {minio_client.bucket_exists(MINIO_BUCKET)}')
-    if not minio_client.bucket_exists(MINIO_BUCKET):
-        minio_client.make_bucket(MINIO_BUCKET)
+    logger.info(f'bucket.exist? {minio_client.bucket_exists(bucket_name=MINIO_BUCKET)}')
+    if not minio_client.bucket_exists(bucket_name=MINIO_BUCKET):
+        minio_client.make_bucket(bucket_name=MINIO_BUCKET)
 
     logger.info(f"✅ Running detection on source: {SOURCE}")
     
