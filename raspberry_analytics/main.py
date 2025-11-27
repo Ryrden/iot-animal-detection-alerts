@@ -38,12 +38,12 @@ TRACK_EXPIRATION = 300.0
 DUPLICATE_IOU_THRESHOLD = 0.7
 DUPLICATE_TIME_WINDOW = 10.0
 QUALITY_BUFFER_TIME = 5.0  # Acumula detecções por 5 segundos
-MIN_QUALITY_SCORE = 30.0  # Score mínimo de qualidade para aceitar frame (0-100)
+MIN_QUALITY_SCORE = 0.0  # Score mínimo de qualidade para aceitar frame (0-100) - DESABILITADO
 MAX_UPLOADS_PER_MOMENT = 2  # Envia apenas as 2 melhores fotos por momento
 
 MIN_CONFIDENCE = 0.55
-BLUR_THRESHOLD = 80.0
-DARK_THRESHOLD = 50
+BLUR_THRESHOLD = 50.0  # Reduzido para aceitar frames mais borrados
+DARK_THRESHOLD = 10  # Reduzido para aceitar frames mais escuros
 
 LOG_INTERVAL = 5.0  # Log de "sem detecções" a cada 5 segundos
 CLEANUP_INTERVAL = 300.0  # Limpeza a cada 5 minutos
