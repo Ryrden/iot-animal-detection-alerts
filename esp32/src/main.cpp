@@ -2,7 +2,7 @@
 #include "esp32cam.h"
 #include <PubSubClient.h>
 
-const char* WIFI_SSID = "LASDPC-LAB";
+const char* WIFI_SSID = "LASDPC-WIFI";
 const char* WIFI_PASS = "******";
 
 // MQTT Configuration (no authentication)
