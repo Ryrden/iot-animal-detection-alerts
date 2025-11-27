@@ -27,6 +27,7 @@ services:
     ports:
       - "8001:8001"
       - "8002:8002"
+      - "8554:8554"
     environment:
       BACKEND_URL: http://backend:3333
       MQTT_BROKER: mqtt-broker
@@ -77,6 +78,7 @@ services:
     depends_on:
       - mqtt-broker
       - minio
+      - consumer
     ports:
       - "5473:7273"
       - "8000:8000"
@@ -88,6 +90,6 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: detections
       DETECTION_MODEL: ${DETECTION_MODEL:-yolov11x.pt}
-      VIDEO_SOURCE: ${VIDEO_SOURCE}
+      VIDEO_SOURCE: ${VIDEO_SOURCE:-http://consumer:8554/stream}
     volumes:
       - ./raspberry_analytics/models:/app/models

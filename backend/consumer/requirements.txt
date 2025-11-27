@@ -8,3 +8,6 @@ prometheus-client
 python-telegram-bot
 aiolimiter
 requests
+flask
+opencv-python-headless
+numpy
