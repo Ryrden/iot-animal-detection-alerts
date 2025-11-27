@@ -2,6 +2,8 @@ import time
 import cv2
 import json
 import logging
+import warnings
+warnings.filterwarnings('ignore', category=UserWarning, module='torch.nn')
 from ultralytics import YOLO
 import paho.mqtt.publish as publish
 from minio import Minio
@@ -42,8 +44,8 @@ MIN_QUALITY_SCORE = 0.0  # Score mínimo de qualidade para aceitar frame (0-100)
 MAX_UPLOADS_PER_MOMENT = 2  # Envia apenas as 2 melhores fotos por momento
 
 MIN_CONFIDENCE = 0.55
-BLUR_THRESHOLD = 50.0  # Reduzido para aceitar frames mais borrados
-DARK_THRESHOLD = 10  # Reduzido para aceitar frames mais escuros
+BLUR_THRESHOLD = 20.0  # MUITO reduzido para aceitar quase todos os frames
+DARK_THRESHOLD = 5  # MUITO reduzido para aceitar frames bem escuros
 
 LOG_INTERVAL = 5.0  # Log de "sem detecções" a cada 5 segundos
 CLEANUP_INTERVAL = 300.0  # Limpeza a cada 5 minutos
