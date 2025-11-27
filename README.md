@@ -86,7 +86,7 @@ CHAT_ID=seu_chat_id
 
 Baixe o modelo YOLO v11 e coloque-os na pasta `raspberry_analytics/models/`.
 
-- YOLO v11: [Link para download](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11x.pt)
+- YOLO v8: [Link para download](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8m.pt)
 
 ### 4. Execute o sistema completo
 

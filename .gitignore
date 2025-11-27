@@ -7,4 +7,4 @@ venv/
 minio/data/.minio.sys/
 minio/data/*
 backend/.idea/
-yolov11x.pt
+yolov8m.pt

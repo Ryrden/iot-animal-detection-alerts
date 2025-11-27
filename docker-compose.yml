@@ -89,7 +89,7 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: detections
-      DETECTION_MODEL: ${DETECTION_MODEL:-yolov11x.pt}
+      DETECTION_MODEL: ${DETECTION_MODEL:-yolov8m.pt}
       VIDEO_SOURCE: ${VIDEO_SOURCE:-http://consumer:8554/stream}
     volumes:
       - ./raspberry_analytics/models:/app/models

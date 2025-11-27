@@ -3,6 +3,10 @@ set -e
 
 echo "=== ULTRALYTICS YOLOv8 + BYTE TRACK === "
 
+# Suprimir warnings NNPACK do PyTorch
+export OMP_NUM_THREADS=1
+export PYTORCH_ENABLE_MPS_FALLBACK=1
+
 if nvidia-smi &> /dev/null; then
     echo "GPU DETECTADA: $(nvidia-smi --query-gpu=name --format=csv,noheader,nounits | head -1)"
     export CUDA_VISIBLE_DEVICES=0
@@ -14,7 +18,7 @@ else
 fi
 
 # Modelos (você pode sobrescrever com -e DETECTION_MODEL=...)
-export DETECTION_MODEL=${DETECTION_MODEL:-/app/models/yolov11x.pt}
+export DETECTION_MODEL=${DETECTION_MODEL:-/app/models/yolov8m.pt}
 export FACE_MODEL=${FACE_MODEL:-/app/models/yolov8m-face.pt}
 
 echo "Modelo principal: $DETECTION_MODEL"
