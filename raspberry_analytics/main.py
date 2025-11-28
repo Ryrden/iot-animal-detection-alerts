@@ -14,9 +14,11 @@ from threading import Thread, Lock, Event
 from image_processing import face_detection_blur, annotate_image, is_blurry, is_too_dark, calculate_image_quality_score
 from prometheus_client import start_http_server, Counter, Histogram, Gauge
 import traceback
+from http_frame_receiver import HTTPFrameReceiver
 
 MODEL = "/app/models/" + os.getenv("DETECTION_MODEL", "yolov8m.pt")
 SOURCE = os.getenv("VIDEO_SOURCE", "")
+HTTP_RECEIVER_PORT = int(os.getenv("HTTP_RECEIVER_PORT", 7273))
 RESOLUTION = "640x480"
 INTERVAL = 1.0
 
@@ -384,17 +386,30 @@ def main():
     model = YOLO(MODEL)
     width, height = map(int, RESOLUTION.split("x"))
     
-    logger.info("I'll try to open the videosource")
-    cap = cv2.VideoCapture(SOURCE)
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-
-    if not cap.isOpened():
-        logger.error(f"❌ Could not open video source: {SOURCE}")
-        camera_status.set(0)
-        return
+    # Determine if we use HTTP receiver or cv2.VideoCapture
+    use_http_receiver = not SOURCE or SOURCE == "http-receiver"
     
-    camera_status.set(1)
+    if use_http_receiver:
+        logger.info(f"🌐 Starting HTTP frame receiver on port {HTTP_RECEIVER_PORT}")
+        frame_receiver = HTTPFrameReceiver(port=HTTP_RECEIVER_PORT)
+        frame_receiver.start()
+        time.sleep(2)  # Give server time to start
+        camera_status.set(1)
+        cap = None
+    else:
+        logger.info(f"📹 Opening video source: {SOURCE}")
+        cap = cv2.VideoCapture(SOURCE)
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+
+        if not cap.isOpened():
+            logger.error(f"❌ Could not open video source: {SOURCE}")
+            camera_status.set(0)
+            return
+        
+        camera_status.set(1)
+        frame_receiver = None
+    
     logger.info("Starting minio client")
     
     # MinIO client
@@ -410,7 +425,10 @@ def main():
     if not minio_client.bucket_exists(bucket_name=MINIO_BUCKET):
         minio_client.make_bucket(bucket_name=MINIO_BUCKET)
 
-    logger.info(f"✅ Running detection on source: {SOURCE}")
+    if use_http_receiver:
+        logger.info(f"✅ Running detection with HTTP frame receiver on port {HTTP_RECEIVER_PORT}")
+    else:
+        logger.info(f"✅ Running detection on source: {SOURCE}")
     
     latest_frame = [None]     
     frame_lock = Lock()
@@ -422,40 +440,67 @@ def main():
     reconnect_attempts = 0
     MAX_RECONNECT_ATTEMPTS = 5
 
-    while True:
-        ret, frame = cap.read()
+    if use_http_receiver:
+        # HTTP receiver mode: poll for frames
+        logger.info("📡 Waiting for frames via HTTP POST...")
+        no_frame_warned = False
         
-        if not ret:
-            logger.warning("⚠️ Frame grab failed, attempting reconnect...")
-            camera_status.set(0)
-            cap.release()
+        while True:
+            frame = frame_receiver.get_latest_frame()
             
-            reconnect_attempts += 1
-            if reconnect_attempts > MAX_RECONNECT_ATTEMPTS:
-                logger.error(f"❌ Max reconnection attempts ({MAX_RECONNECT_ATTEMPTS}) reached, exiting...")
-                break
-                
-            time.sleep(5)
-            cap = cv2.VideoCapture(SOURCE)
-            cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-            
-            if cap.isOpened():
-                logger.info("✅ Camera reconnected successfully")
+            if frame is not None:
                 camera_status.set(1)
                 reconnect_attempts = 0
-            continue
-        
-        reconnect_attempts = 0
-        camera_status.set(1)
-        
-        with frame_lock:
-            latest_frame[0] = frame 
+                no_frame_warned = False
+                
+                with frame_lock:
+                    latest_frame[0] = frame
+            else:
+                if not no_frame_warned:
+                    logger.warning("⏳ No frames received yet via HTTP POST...")
+                    no_frame_warned = True
+                camera_status.set(0)
+            
+            time.sleep(0.01)  # Poll at ~100Hz
+    else:
+        # Traditional cv2.VideoCapture mode
+        while True:
+            ret, frame = cap.read()
+            
+            if not ret:
+                logger.warning("⚠️ Frame grab failed, attempting reconnect...")
+                camera_status.set(0)
+                cap.release()
+                
+                reconnect_attempts += 1
+                if reconnect_attempts > MAX_RECONNECT_ATTEMPTS:
+                    logger.error(f"❌ Max reconnection attempts ({MAX_RECONNECT_ATTEMPTS}) reached, exiting...")
+                    break
+                    
+                time.sleep(5)
+                cap = cv2.VideoCapture(SOURCE)
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+                
+                if cap.isOpened():
+                    logger.info("✅ Camera reconnected successfully")
+                    camera_status.set(1)
+                    reconnect_attempts = 0
+                continue
+            
+            reconnect_attempts = 0
+            camera_status.set(1)
+            
+            with frame_lock:
+                latest_frame[0] = frame 
 
     stop_event.set()
     worker.join(timeout=INTERVAL)
-    cap.release()
-    cv2.destroyAllWindows()
+    if cap:
+        cap.release()
+        cv2.destroyAllWindows()
+    if frame_receiver:
+        frame_receiver.stop()
 
 if __name__ == "__main__":
     # Start Prometheus server on port 8000

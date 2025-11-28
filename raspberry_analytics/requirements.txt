@@ -7,3 +7,4 @@ numpy
 lap
 prometheus_client
 psycopg2-binary
+flask

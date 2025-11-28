@@ -78,7 +78,6 @@ services:
     depends_on:
       - mqtt-broker
       - minio
-      - consumer
     ports:
       - "5473:7273"
       - "8000:8000"
@@ -90,6 +89,6 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: detections
       DETECTION_MODEL: ${DETECTION_MODEL:-yolov8m.pt}
-      VIDEO_SOURCE: ${VIDEO_SOURCE:-http://consumer:8554/stream}
+      HTTP_RECEIVER_PORT: 7273
     volumes:
       - ./raspberry_analytics/models:/app/models

@@ -1,21 +1,18 @@
 #include "WiFi.h"
 #include "esp32cam.h"
-#include <PubSubClient.h>
+#include <HTTPClient.h>
 
 const char* WIFI_SSID = "LASDPC-WIFI";
 const char* WIFI_PASS = "******";
 
-// MQTT Configuration (no authentication)
-const char* MQTT_BROKER = "andromeda.lasdpc.icmc.usp.br";
-const uint16_t MQTT_PORT = 5273;
-const char* MQTT_TOPIC = "icmc/fauna/camera/CAM001/frame";
+// HTTP Analytics Server Configuration
+const char* ANALYTICS_URL = "http://andromeda.lasdpc.icmc.usp.br:5473/upload";
 
 uint8_t FRAMERATE = 12;
 
 WiFiClient wifiClient;
-PubSubClient mqttClient(wifiClient);
+HTTPClient http;
 
-unsigned long lastReconnectAttempt = 0;
 unsigned long lastFrameTime = 0;
 
 void initCamera() {
@@ -61,19 +58,7 @@ void initWifi() {
   }
 }
 
-boolean reconnectMQTT() {
-  // Connection without username/password
-  if (mqttClient.connect("ESP32-CAM-001")) {
-    Serial.println("✅ MQTT connected");
-    mqttClient.setBufferSize(65536);  // 64 KB buffer for frames
-    return true;
-  }
-  
-  Serial.printf("❌ MQTT connection failed, rc=%d\n", mqttClient.state());
-  return false;
-}
-
-void publishFrame() {
+void postFrame() {
   auto frame = esp32cam::capture();
   
   if (!frame) {
@@ -83,60 +68,52 @@ void publishFrame() {
   
   size_t frameSize = frame->size();
   
-  if (frameSize > mqttClient.getBufferSize()) {
-    Serial.printf("❌ Frame too large: %lu > %u bytes\n", 
-                  (unsigned long)frameSize, mqttClient.getBufferSize());
-    return;
+  http.begin(wifiClient, ANALYTICS_URL);
+  http.addHeader("Content-Type", "image/jpeg");
+  http.setTimeout(5000);  // 5 second timeout
+  
+  int httpResponseCode = http.POST(frame->data(), frameSize);
+  
+  if (httpResponseCode > 0) {
+    if (httpResponseCode == 200) {
+      Serial.printf("✅ Posted %lu bytes | Response: %d | Free heap: %u\n", 
+                    (unsigned long)frameSize, httpResponseCode, ESP.getFreeHeap());
+    } else {
+      Serial.printf("⚠️ HTTP %d | %lu bytes\n", httpResponseCode, (unsigned long)frameSize);
+    }
+  } else {
+    Serial.printf("❌ HTTP POST failed: %s\n", http.errorToString(httpResponseCode).c_str());
   }
   
-  // Publish (QoS 0 = fire-and-forget)
-  if (mqttClient.publish(MQTT_TOPIC, frame->data(), frameSize, false)) {
-    Serial.printf("✅ Published %lu bytes | Free heap: %u\n", 
-                  (unsigned long)frameSize, ESP.getFreeHeap());
-  } else {
-    Serial.println("❌ MQTT publish failed");
-  }
+  http.end();
 }
 
 void setup() {
   Serial.begin(115200);
   delay(200);
   
-  Serial.println("\n\n=== ESP32-CAM MQTT Streamer ===");
+  Serial.println("\n\n=== ESP32-CAM HTTP Streamer ===");
   
   initWifi();
   initCamera();
   
-  mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
-  mqttClient.setKeepAlive(60);
-  
+  Serial.printf("📡 Analytics URL: %s\n", ANALYTICS_URL);
   Serial.println("🚀 ESP32-CAM ready");
 }
 
 void loop() {
-  // Maintain MQTT connection
-  if (!mqttClient.connected()) {
-    unsigned long now = millis();
-    if (now - lastReconnectAttempt > 5000) {  // Try every 5s
-      lastReconnectAttempt = now;
-      Serial.println("🔄 Reconnecting MQTT...");
-      if (reconnectMQTT()) {
-        lastReconnectAttempt = 0;
-      }
-    }
-  } else {
-    mqttClient.loop();
-  }
-  
-  // Publish frames
+  // Post frames at configured framerate
   unsigned long now = millis();
   if (now - lastFrameTime >= (1000 / FRAMERATE)) {
     lastFrameTime = now;
     
-    if (mqttClient.connected()) {
-      publishFrame();
+    if (WiFi.status() == WL_CONNECTED) {
+      delay(500);
+      postFrame();
     } else {
-      Serial.println("⏸️ Skipping frame (MQTT disconnected)");
+      Serial.println("⏸️ Skipping frame (WiFi disconnected)");
+      // Try to reconnect
+      WiFi.reconnect();
     }
   }
   

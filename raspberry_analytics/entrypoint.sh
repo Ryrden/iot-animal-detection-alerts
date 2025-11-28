@@ -4,6 +4,7 @@ set -e
 echo "=== ULTRALYTICS YOLOv8 + BYTE TRACK === "
 
 # Suprimir warnings NNPACK do PyTorch
+export USE_NNPACK=0
 export OMP_NUM_THREADS=1
 export PYTORCH_ENABLE_MPS_FALLBACK=1
 
