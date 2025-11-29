@@ -9,8 +9,8 @@ services:
       - "5273:5273"
     volumes:
       - ./mosquitto/config:/mosquitto/config
-      - ./mosquitto/data:/mosquitto/data
-      - ./mosquitto/log:/mosquitto/log
+      - ./mosquitto/:/mosquitto/data
+      - ./mosquitto/:/mosquitto/log
 
   timescaledb:
     image: timescale/timescaledb:latest-pg17 
