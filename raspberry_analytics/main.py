@@ -43,7 +43,7 @@ QUALITY_BUFFER_TIME = 5.0  # Acumula detecções por 5 segundos
 MIN_QUALITY_SCORE = 0.0  # Score mínimo de qualidade para aceitar frame (0-100) - DESABILITADO
 MAX_UPLOADS_PER_MOMENT = 2  # Envia apenas as 2 melhores fotos por momento
 
-MIN_CONFIDENCE = 0.55  # MUITO reduzido para aceitar quase todos os objetos
+MIN_CONFIDENCE = 0.15  # MUITO reduzido para aceitar quase todos os objetos
 BLUR_THRESHOLD = 20.0  # MUITO reduzido para aceitar quase todos os frames
 DARK_THRESHOLD = 5  # MUITO reduzido para aceitar frames bem escuros
 
