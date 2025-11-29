@@ -90,5 +90,6 @@ services:
       MINIO_BUCKET: detections
       DETECTION_MODEL: ${DETECTION_MODEL:-yolov8m.pt}
       HTTP_RECEIVER_PORT: 7273
+      TORCH_CPP_LOG_LEVEL: ERROR
     volumes:
       - ./raspberry_analytics/models:/app/models
