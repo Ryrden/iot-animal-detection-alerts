@@ -53,7 +53,7 @@ Este projeto foi desenvolvido para a disciplina **SSC0952 - Internet das Coisas*
 
 ## 🚀 Como Executar o Projeto
 
-### 🤖 0. Configuração da placa
+### 0. Configuração da placa 🤖
 
 O projeto foi feito utilizando uma ESP32 Cam AI Thinker, e para o funcionamento pleno, será necessário ter uma placa semelhante com o código que está na pasta esp32 do projeto. Há também um tópico "How to run" no readme da ESP32 que ajudará a enviar o código para a placa.
 
