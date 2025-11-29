@@ -8,7 +8,7 @@ const char* WIFI_PASS = "******";
 // HTTP Analytics Server Configuration
 const char* ANALYTICS_URL = "http://andromeda.lasdpc.icmc.usp.br:5473/upload";
 
-uint8_t FRAMERATE = 12;
+uint8_t FRAMERATE = 5;
 
 WiFiClient wifiClient;
 HTTPClient http;
@@ -108,7 +108,6 @@ void loop() {
     lastFrameTime = now;
     
     if (WiFi.status() == WL_CONNECTED) {
-      delay(500);
       postFrame();
     } else {
       Serial.println("⏸️ Skipping frame (WiFi disconnected)");
