@@ -77,16 +77,38 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_DB=postgres
 
-# Telegram (opcional)
-TELEGRAM_TOKEN=seu_token_do_bot
-CHAT_ID=seu_chat_id
+# Telegram (opcional) (este token é para testes na disciplina, logo ele não funcionará mais)
+TELEGRAM_TOKEN=8489289672:AAGPD6v6oVGSIBQT7_0HKSuaeI1NGVak0HI
+CHAT_ID=@icmc_fauna_alertas
+
+# Camera video source
+VIDEO_SOURCE=http://consumer:8554/stream
+
+# Modelo de detecção
+DETECTION_MODEL=yolov8m.pt
+
+CAMERA_CODE="CAM001"
+CAMERA_LOCATION="Jardim ICMC"
+WEATHER_TEMPERATURE="25.0"
+WEATHER_CONDITION="Ensolarado"
 ```
+
+Para facilitar, você pode clonar o arquivo .env.example, rodando:
+
+```
+cp .env.example .env
+```
+
 
 ### 3. Baixe os Modelos de IA
 
 Baixe o modelo YOLO v11 e coloque-os na pasta `raspberry_analytics/models/`.
 
 - YOLO v8: [Link para download](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8m.pt)
+
+```
+curl -L -o ./raspberry_analytics/models/yolov8m.pt https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8m.pt
+```
 
 ### 4. Execute o sistema completo
 
