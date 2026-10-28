@@ -1,7 +1,5 @@
 # Detecção de Animais + Geração de Alertas - IoT
 
-![Capa do Projeto](https://picsum.photos/1280/720?random=wildlife)
-
 > Sistema IoT completo para monitoramento de fauna, detecção automática de animais, armazenamento seguro de imagens, dashboard web interativo, sistema de alertas via Telegram e observabilidade com Grafana e Prometheus.
 
 ## 📋 Índice
@@ -34,7 +32,7 @@ Este projeto foi desenvolvido para a disciplina **SSC0952 - Internet das Coisas*
 - **Backend FastAPI** para APIs e gerenciamento de dados
 - **Frontend React** para visualização e análise
 - **Sistema de alertas** via Telegram
-- **Observabilidades** com Grafana e Prometheus
+- **Observabilidade** com Grafana e Prometheus
 
 ### Acesso Web
 
@@ -42,7 +40,27 @@ Este projeto foi desenvolvido para a disciplina **SSC0952 - Internet das Coisas*
 
 ## 🏗️ Arquitetura do Sistema
 
-<!-- Adicionar arquitetura -->
+![Arquitetura de alto nível](docs/arquitetura.png)
+
+O sistema é dividido em três camadas: **Devices** (captura), **Edge** (processamento, mensageria e armazenamento) e **Cloud** (visualização e análise).
+
+| # | Etapa |
+| - | ----- |
+| 1 | A ESP32-CAM envia o stream de imagens para o **Image Processor** (YOLO no Raspberry Pi) |
+| 2 | Cada imagem com detecção é salva no **MinIO**, e o processador guarda a referência |
+| 3 | O evento de detecção é publicado no tópico MQTT `icmc/fauna/detections` |
+| 4 | O **Consumer** consome o tópico de detecções |
+| 5 | Os dados são persistidos no **TimescaleDB** (PostgreSQL com séries temporais) |
+| 6 | O Consumer publica um evento no tópico `icmc/fauna/notifications` |
+| 7 | O **Alert Consumer** consome o tópico de notificações |
+| 8 | O alerta é enviado pela **API do Telegram** |
+| 9 | O **Frontend** obtém as informações pelo **Backend** |
+| 10 | O Backend consulta os dados no TimescaleDB |
+| 11 | O Backend recupera as imagens no MinIO |
+
+O **Grafana** se conecta ao banco e aos tópicos de mensageria para análises e métricas.
+
+O planejamento completo e a evolução da arquitetura estão no [quadro do Miro](https://miro.com/app/board/uXjVJTZAsM0=/).
 
 ## 📋 Pré-requisitos
 
@@ -61,8 +79,8 @@ O projeto foi feito utilizando uma ESP32 Cam AI Thinker, e para o funcionamento 
 ### 1. Clone este repositório
 
 ```bash
-git clone https://github.com/ICMC-SSC0952-2025/projeto-ssc0952-grupo03.git
-cd projeto-ssc0952-grupo03
+git clone https://github.com/Ryrden/iot-animal-detection-alerts.git
+cd iot-animal-detection-alerts
 ```
 
 ### 2. Configure as variáveis de ambiente
@@ -82,8 +100,8 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_DB=postgres
 
-# Telegram (opcional) (este token é para testes na disciplina, logo ele não funcionará mais)
-TELEGRAM_TOKEN=8489289672:AAGPD6v6oVGSIBQT7_0HKSuaeI1NGVak0HI
+# Telegram (opcional) — crie um bot com o @BotFather e cole o token aqui
+TELEGRAM_TOKEN=seu-token-do-bot
 CHAT_ID=@icmc_fauna_alertas
 
 # Camera video source
@@ -107,7 +125,7 @@ cp .env.example .env
 
 ### 3. Baixe os Modelos de IA
 
-Baixe o modelo YOLO v11 e coloque-os na pasta `raspberry_analytics/models/`.
+Baixe o modelo YOLOv8 e coloque-o na pasta `raspberry_analytics/models/`.
 
 - YOLO v8: [Link para download](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8m.pt)
 
@@ -138,7 +156,7 @@ docker compose up --build -d
 ## 📁 Estrutura de Pastas
 
 ```text
-projeto-ssc0952-grupo03/
+iot-animal-detection-alerts/
 ├── 📁 backend/
 │   ├── 🚀 api/                    # Backend FastAPI
 │   │   ├── router/               # Endpoints da API
@@ -172,7 +190,7 @@ projeto-ssc0952-grupo03/
 │   ├── grafana/dashboards/      # Dashboards customizados
 │   └── prometheus.yml           # Configuração de métricas
 ├── 🐳 docker-compose.yml          # Orquestração dos serviços
-└── 🌱 seed.py                     # Script de populacão de dados
+└── 🌱 seed.py                     # Script de população de dados
 ```
 
 ## 🌱 Seed de Dados (Desenvolvimento)
